@@ -19,7 +19,10 @@ export const metadata: Metadata = {
   description: "Independent college football news, analysis and original reporting.",
   openGraph: { images: [{ url: socialCardUrl(), width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", images: [socialCardUrl()] },
-  icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" }
+  icons: {
+    icon: ["/favicon.ico", { url: "/icon.png", sizes: "512x512", type: "image/png" }],
+    apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
+  }
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

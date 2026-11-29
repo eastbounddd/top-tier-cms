@@ -2,6 +2,8 @@
 import { join, resolve, sep } from "node:path";
 import sharp from "sharp";
 import { canonicalSite } from "@/lib/pageMetadata";
+import { schoolLogo } from "@/lib/schoolColors";
+import { schoolEspnLogo, type School } from "@/lib/schools";
 
 const dataUri = (bytes: Buffer, type: string) => `data:${type};base64,${bytes.toString("base64")}`;
 const fontsDir = join(process.cwd(), "app", "fonts");
@@ -62,6 +64,11 @@ async function loadAssets() {
   };
 }
 export const ogAssets = () => sharedAssets ??= loadAssets();
+
+export async function ogSchoolLogo(school: School) {
+  const local = await ogImage(schoolLogo(school.slug), 212, 212, true);
+  return local ?? ogImage(schoolEspnLogo(school), 212, 212, true);
+}
 
 export async function ogImage(source: string | null | undefined, width: number, height: number, transparent = false) {
   if (!source) return undefined;

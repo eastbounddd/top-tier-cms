@@ -32,7 +32,7 @@ export function RecruitingNavigation({ mobile = false, onNavigate }: { mobile?: 
     <ActiveNavLink href="/recruiting" label="Recruiting" onClick={close} />
     <button type="button" ref={toggle} className="recruiting-nav-toggle" aria-label="Recruiting sections"
       aria-expanded={Boolean(open)} aria-controls={id} onClick={() => setOpen(current => current === "click" ? null : "click")}>
-      <ChevronDown size={15} aria-hidden="true" />
+      <ChevronDown size={14} aria-hidden="true" />
     </button>
     <div id={id} className="recruiting-nav-links" hidden={!open}>
       {Object.values(recruitingSections).map(section => <ActiveNavLink key={section.slug}

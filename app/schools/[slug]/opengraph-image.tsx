@@ -1,6 +1,7 @@
 ﻿import { getSchoolBySlug } from "@/lib/schools";
 import { schoolColors } from "@/lib/schoolColors";
 import { defaultCard, solidCard } from "@/lib/og/cards";
+import { ogSchoolLogo } from "@/lib/og/assets";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
@@ -14,5 +15,6 @@ export default async function SchoolImage({ params }: { params: Promise<{ slug: 
   const { primary, secondary } = schoolColors(school.slug);
   return solidCard({ title: school.name, background: primary, accent: secondary,
     accentWidth: school.slug === "arkansas" ? 12 : 20,
-    handle: school.xHandle, subtitle: "Football News, Recruiting & Analysis", max: 122, rows: 1 });
+    handle: school.xHandle, schoolCard: true, teamLogo: await ogSchoolLogo(school),
+    subtitle: "Football News, Recruiting & Analysis", max: 122, rows: 1 });
 }

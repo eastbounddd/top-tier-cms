@@ -20,8 +20,8 @@ const homeMetadata = pageMetadata(headline, "Independent college sports news, an
 export const metadata = {
   ...homeMetadata,
   title: { absolute: headline },
-  openGraph: { ...homeMetadata.openGraph, title: headline },
-  twitter: { ...homeMetadata.twitter, title: headline },
+  openGraph: { ...homeMetadata.openGraph, title: "Top Tier", siteName: "Top Tier" },
+  twitter: { ...homeMetadata.twitter, title: "Top Tier" },
 };
 
 export default async function Home() {

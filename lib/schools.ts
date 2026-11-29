@@ -2,6 +2,25 @@ export type SchoolBeat = { name: string; slug: string; xHandle?: string; xDispla
 type SchoolBrand = { shortName: string; mascot: string; primary: string; secondary: string; espnId: number; banner?: string };
 export type School = SchoolBeat & { conference: string; brand?: SchoolBrand };
 
+const legacyEspnIds: Readonly<Record<string, number>> = {
+  auburn: 2, arkansas: 8, utah: 254, fsu: 52, michigan: 130, tulane: 2655,
+  georgia: 61, baylor: 239, vanderbilt: 238, oklahoma: 201, kansas: 2305, "virginia-tech": 259,
+  alabama: 333, byu: 252, clemson: 228, nebraska: 158, "oregon-state": 204,
+  illinois: 356, tennessee: 2633, kentucky: 96, missouri: 142, marshall: 276,
+  "notre-dame": 87, "mississippi-state": 344, lsu: 99, texas: 251, florida: 57,
+  "ole-miss": 145, "south-carolina": 2579, "texas-am": 245, "ohio-state": 194,
+  indiana: 84, oregon: 2483, iowa: 2294, usc: 30, rutgers: 164, "penn-state": 213,
+  "michigan-state": 127, "west-virginia": 277, arizona: 12, houston: 248,
+  "oklahoma-state": 197, ucf: 2116, "texas-tech": 2641, "wake-forest": 154,
+  miami: 2390, louisville: 97, smu: 2567, "nc-state": 152, "north-carolina": 153,
+  "new-mexico": 167, "north-texas": 249, unlv: 2439,
+};
+
+export function schoolEspnLogo(school: School) {
+  const id = school.brand?.espnId ?? legacyEspnIds[school.slug];
+  return id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png` : undefined;
+}
+
 const originalSchools: readonly SchoolBeat[] = [
   { name: "Auburn", slug: "auburn", xHandle: "TopTierAuburn" },
   { name: "Arkansas", slug: "arkansas", xHandle: "TopTierArkansas" },
