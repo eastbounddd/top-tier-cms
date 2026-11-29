@@ -226,3 +226,7 @@
   .compact-author-card :is(.directory-avatar,.writer-monogram){width:42px!important;height:42px!important}
   .compact-author-actions{grid-column:2}
 }
+.recruiting-section{margin-bottom:24px}
+.recruiting-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.recruiting-section-heading a{color:var(--tt-hover);font-weight:700}
+.recruiting-section-heading a:hover,.recruiting-section-heading a:focus-visible{text-decoration:underline}

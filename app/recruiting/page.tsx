@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { NewsFeed } from "@/components/NewsFeed";
+import { NewsCard, NewsFeed } from "@/components/NewsFeed";
+import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
 import { schoolByName, stories } from "@/lib/editorial";
 import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata = pageMetadata("Recruiting", "Free college football recruiting intel, flip watch, and scoops from Top Tier.", "/recruiting");
+export const metadata = pageMetadata("Recruiting", "Free college football and basketball recruiting intel, flip watch, and scoops from Top Tier.", "/recruiting");
 export const dynamic = "force-static";
 export const revalidate = 60;
 
 export default async function RecruitingPage() {
   const archive = await stories({ limit: null });
-  const articles = archive.filter(article => article.school === "Recruiting" || article.category === "Recruiting" ||
+  const articles = archive.filter(article => article.school === "Recruiting" || isRecruitingCategory(article.category) ||
     /\b(?:recruiting|commit(?:ment|s|ted)?|flip(?:s|ped)?|prospect)\b/i.test(article.title));
   const hubs = new Map(["LSU", "Alabama", "Georgia", "Florida State", "Texas", "Oklahoma"].map(name => [name, schoolByName(name)!]));
   for (const article of articles) {
@@ -24,7 +25,16 @@ export default async function RecruitingPage() {
     {writers.length > 0 && <section className="rail-card"><h2>Follow Recruiting Writers</h2><ul>{writers.map(writer => <li key={writer.id}><Link href={`/writers/${writer.slug}`}>{writer.name}</Link></li>)}</ul></section>}
   </aside>;
   return <><Header /><main id="main-content" className="editorial shell newsroom-index">
-    <section className="newsroom-heading"><small>Top Tier Recruiting Coverage</small><span className="free-note">✓ 100% Free · No Paywalls</span><h1>Recruiting</h1><p>Free college football recruiting intel, flip watch, and scoops—never behind a paywall.</p></section>
-    <NewsFeed articles={articles} recruiting rail={rail} />
+    <section className="newsroom-heading"><small>Top Tier Recruiting Coverage</small><span className="free-note">✓ 100% Free · No Paywalls</span><h1>Recruiting</h1><p>Free college football and basketball recruiting intel, flip watch, and scoops—never behind a paywall.</p></section>
+    {Object.values(recruitingSections).map(section => {
+      const latest = articles.filter(article => article.category === section.label).slice(0, 3);
+      return <section className="recruiting-section" key={section.slug}>
+        <div className="recruiting-section-heading"><h2>{section.label}</h2>
+          <Link href={section.path} aria-label={`View all ${section.label} stories`}>View all</Link>
+        </div>
+        {latest.length ? <div className="newsroom-feed">{latest.map(article => <NewsCard key={article.id} article={article} />)}</div> : <p>No stories yet</p>}
+      </section>;
+    })}
+    <section aria-labelledby="all-recruiting"><h2 id="all-recruiting">All Recruiting</h2><NewsFeed articles={articles} recruiting rail={rail} /></section>
   </main><Footer /></>;
 }

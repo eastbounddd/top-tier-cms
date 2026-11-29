@@ -4,6 +4,7 @@ import { topTierLogo } from "@/lib/brand";
 import { BreakingBar } from "@/components/BreakingBar";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { ActiveNavLink } from "@/components/ActiveNavLink";
+import { RecruitingNavigation } from "@/components/RecruitingNavigation";
 
 const links = [
   ["/articles", "Latest"], ["/college-football", "College Football"],
@@ -18,7 +19,8 @@ export function Header() {
       <div className="shell editorial-nav">
         <Link href="/" className="editorial-brand"><Image {...topTierLogo} alt="Top Tier" sizes="50px" priority /></Link>
         <nav className="editorial-desktop-nav" aria-label="Main navigation">
-          {links.map(([href, label]) => <ActiveNavLink key={href} href={href} label={label} />)}
+          {links.map(([href, label]) => href === "/recruiting" ? <RecruitingNavigation key={href} /> :
+            <ActiveNavLink key={href} href={href} label={label} />)}
         </nav>
         <Link className="editorial-subscribe" href="/#newsletter">Subscribe</Link>
         <MobileNavigation links={links} />

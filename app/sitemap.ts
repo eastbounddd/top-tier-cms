@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { schools } from "@/lib/schools";
 import { articlePath, legacyArticleSlug } from "@/lib/articlePaths";
 import { canonicalSite as siteUrl } from "@/lib/pageMetadata";
+import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
 
 
 // Article slugs can be edited after publishing. Always read the current rows
@@ -63,6 +64,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data: writers } = await db.from("writer_profiles").select("slug");
 
   const latest = articles.map(a => a.content_updated_at || a.published_at).filter((date): date is string => Boolean(date)).sort().at(-1);
+  const recruitingModified = (matches: (article: SitemapArticle) => boolean) =>
+    articles.filter(matches).map(article => article.updated_at || article.published_at)
+      .filter((date): date is string => Boolean(date)).sort().at(-1);
   // Static dates come from each page's editorial history. The basketball feed
   // also changes whenever one of its published stories changes.
   const basketballDates = articles.filter(article =>
@@ -92,10 +96,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${siteUrl}/recruiting`,
-      lastModified: articles.filter(a => a.school === "Recruiting").map(a => a.content_updated_at || a.published_at).filter((date): date is string => Boolean(date)).sort().at(-1),
+      lastModified: recruitingModified(article => article.school === "Recruiting" || isRecruitingCategory(article.category)),
       changeFrequency: "daily",
       priority: 0.8,
     },
+    ...Object.values(recruitingSections).map(section => ({
+      url: siteUrl + section.path,
+      lastModified: recruitingModified(article => article.category === section.label),
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    })),
     { url: `${siteUrl}/college-football`, lastModified: latest, changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/tv-guide`, changeFrequency: "daily", priority: 0.7 },
     { url: `${siteUrl}/boards`, changeFrequency: "daily", priority: 0.8 },

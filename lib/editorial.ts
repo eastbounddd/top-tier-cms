@@ -7,6 +7,7 @@ import { schools } from "@/lib/schools";
 import { attachWriters } from "@/lib/writers";
 import { canonicalSite } from "@/lib/pageMetadata";
 import { articlePath, legacyArticleSlug } from "@/lib/articlePaths";
+import { isRecruitingCategory, recruitingCategories, recruitingSections } from "@/lib/articleCategories";
 
 export { articlePath, legacyArticleSlug } from "@/lib/articlePaths";
 
@@ -21,7 +22,7 @@ export const schoolByName = (name?: string | null) => {
   const label = name?.trim().toLowerCase().replace(/\s+(?:sports|cfb(?: & cbb)?)$/i, "");
   return schools.find(school => school.name.toLowerCase() === label || school.slug === label || school.slug === schoolAliases[label ?? ""]);
 };
-export const footballCategories = ["College Football", "Breaking News", "Recruiting", "Transfer Portal", "Coaching"];
+export const footballCategories = ["College Football", "Breaking News", "Recruiting", recruitingSections.football.label, "Transfer Portal", "Coaching"];
 
 export function editorialClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
@@ -66,11 +67,12 @@ export async function stories({ school, taggedSchools, football, basketball, rec
     query = query.or('school.ilike.lsu,body->>secondary_school.eq.LSU,and(or(school.is.null,school.eq.""),title.ilike.%LSU%)');
   } else if (school) query = query.or(`school.eq.${JSON.stringify(school)},body->>secondary_school.eq.${JSON.stringify(school)}`);
   if (football) query = query.in("category", footballCategories);
-  if (basketball) query = query.or(`category.ilike.%basketball%,title.ilike.%basketball%,title.ilike.%CBB%,excerpt.ilike.%basketball%,excerpt.ilike.%CBB%,slug.in.(n,${legacyArticleSlug})`);
+  if (basketball) query = query.or(`category.is.null,category.neq."${recruitingSections.football.label}"`)
+    .or(`category.ilike.%basketball%,category.eq."${recruitingSections.basketball.label}",title.ilike.%basketball%,title.ilike.%CBB%,excerpt.ilike.%basketball%,excerpt.ilike.%CBB%,slug.in.(n,${legacyArticleSlug})`);
   if (category) query = query.eq("category", category);
   if (writerId) query = query.eq("writer_profile_id", writerId);
   if (titleContains) query = query.ilike("title", `%${titleContains}%`);
-  if (recruiting) query = query.or("category.eq.Recruiting,school.eq.Recruiting").gte("published_at", new Date(Math.floor(Date.now() / 86400000) * 86400000 - 14 * 86400000).toISOString());
+  if (recruiting) query = query.or(`category.in.(${recruitingCategories.map(label => JSON.stringify(label)).join(",")}),school.eq.Recruiting`).gte("published_at", new Date(Math.floor(Date.now() / 86400000) * 86400000 - 14 * 86400000).toISOString());
   if (publishedSince) query = query.gte("published_at", publishedSince);
   if (publishedBefore) query = query.lt("published_at", publishedBefore);
   return query.order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
@@ -100,7 +102,7 @@ export async function basketballStories(limit: number | null = null) {
   return [...new Map(articles.filter(article => article.slug !== "n" || !articles.some(item => item.slug === legacyArticleSlug))
     .map(article => [articlePath(article.slug), article])).values()].map(article => ({
     ...article,
-    category: article.category === "Recruiting" ? article.category : "College Basketball",
+    category: isRecruitingCategory(article.category) ? article.category : "College Basketball",
     conference: schoolByName(article.school)?.conference ?? (article.school === "Iowa State" ? "Big 12" : undefined),
   }));
 }

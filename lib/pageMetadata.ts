@@ -1,7 +1,9 @@
 ﻿import type { Metadata } from "next";
+import { recruitingSections } from "@/lib/articleCategories";
 export const canonicalSite = "https://www.toptierstate.net";
 export const socialCardUrl = (path = "") =>
-  canonicalSite + (/^\/(?:schools|writers|articles)\/[^/]+$/.test(path) ? path : "") + "/opengraph-image";
+  canonicalSite + (/^\/(?:schools|writers|articles)\/[^/]+$/.test(path) ||
+    Object.values(recruitingSections).some(section => section.path === path) ? path : "") + "/opengraph-image";
 
 export function pageMetadata(title: string, description: string, path: string): Metadata {
  const url = `${canonicalSite}${path === "/" ? "" : path}`;

@@ -6,6 +6,7 @@ import { authoredTakeaways, takeawayMax, takeawayMin } from "@/lib/articlePresen
 import { isStoryLabel, type StoryLabel } from "@/lib/storyLabels";
 import { canPublish, canPublishOwnArticle, chicagoDate } from "@/lib/articleWorkflow";
 import { isArticleSlug } from "@/lib/articlePaths";
+import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
 import { createClient } from "@/lib/supabase/server";
 
 type ArticleFields = {
@@ -23,9 +24,13 @@ type ArticleFields = {
   schedule?: string;
 };
 
-function revalidatePublication() {
+function revalidatePublication(...categories: (string | undefined)[]) {
   revalidatePath("/", "layout");
   revalidatePath("/sitemap.xml");
+  if (categories.some(isRecruitingCategory)) {
+    revalidatePath("/recruiting");
+    for (const section of Object.values(recruitingSections)) revalidatePath(section.path);
+  }
 }
 
 export async function saveArticle(id: string | null, fields: ArticleFields, updatedAt: string | null) {
@@ -36,7 +41,7 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
   const articles = supabase.from("articles");
   const [{ data: profile }, existing] = await Promise.all([
     supabase.from("profiles").select("role,display_name").eq("id", user.id).maybeSingle(),
-    id ? articles.select("id,author_id,status,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
+    id ? articles.select("id,author_id,status,category,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
   ]);
   if (existing?.error) return { error: existing.error.message };
   if (id && (!existing?.data || (!canPublish(profile?.role) && existing.data.author_id !== user.id))) {
@@ -108,7 +113,7 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
     : await articles.insert({ ...payload, author_id: user.id }).select("id,updated_at").single();
   if (error || !data) return { error: error?.message || "The article changed or you no longer have permission to save it." };
   if (previous?.status === "published" || previous?.status === "scheduled" || ["published", "scheduled"].includes(fields.status)) {
-    revalidatePublication();
+    revalidatePublication(previous?.category, fields.category);
   }
   if (fields.status !== "draft") redirect("/dashboard");
   return { error: null, id: data.id, updatedAt: data.updated_at };
@@ -121,7 +126,7 @@ export async function publishReviewedArticle(id: string) {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (!canPublish(profile?.role)) throw new Error("Only editors can publish.");
   const reviewed = supabase.from("articles");
-  const { data: story, error: readError } = await reviewed.select("slug,title,updated_at").eq("id", id).maybeSingle();
+  const { data: story, error: readError } = await reviewed.select("slug,title,category,updated_at").eq("id", id).maybeSingle();
   if (readError || !story) throw new Error(readError?.message || "Article not found.");
   if (!story.title?.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(story.slug || "") || story.slug.length < 8) {
     throw new Error("Add a headline and a descriptive slug in the editor before publishing.");
@@ -130,5 +135,5 @@ export async function publishReviewedArticle(id: string) {
     .update({ status: "published", published_at: new Date().toISOString() })
     .eq("id", id).eq("updated_at", story.updated_at).in("status", ["ready_for_review", "pending_review"]).select("id").maybeSingle();
   if (error || !data) throw new Error(error?.message || "This article is no longer ready for review.");
-  revalidatePublication();
+  revalidatePublication(story.category);
 }

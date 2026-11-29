@@ -1,6 +1,7 @@
 import { StoryLabels } from "@/components/StoryLabels";
 import { articleSponsorship, tagSponsoredLinks } from "@/lib/articleSponsorship";
 import { articleCoverAlt } from "@/lib/articleCoverAlt";
+import { recruitingSections } from "@/lib/articleCategories";
 import { writerPath } from "@/lib/writerPaths";
 import { KeyTakeaways } from "@/components/KeyTakeaways";
 import { withFollowPromo } from "@/lib/articleBlocks";
@@ -132,7 +133,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const { sponsored, name: partnerName } = articleSponsorship(data);
   const articleHtml = optimizeArticleBodyImages(withFollowPromo(body, data.body?.auto_follow === true));
   const football = { name: "College Football", path: "/college-football" };
+  const recruitingSection = Object.values(recruitingSections).find(section => section.label === data.category);
   const topic = school ? { name: school.name, path: `/schools/${school.slug}` } :
+    recruitingSection ? { name: recruitingSection.label, path: recruitingSection.path } :
     data.school === "Recruiting" || data.category === "Recruiting" ? { name: "Recruiting", path: "/recruiting" } :
     data.category === "College Basketball" ? { name: data.category, path: "/basketball" } :
     data.category === "College Football" ? football : { name: data.school || data.category || "Latest", path: "/articles" };
@@ -148,7 +151,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   const heisman = /\bheisman\b/i.test(data.title);
   const schools = [...new Set(taggedSchools.map(name => schoolByName(name)?.name).filter((name): name is string => Boolean(name)))];
-  const basketball = /basketball/i.test(data.category || "") || path === articlePath(legacyArticleSlug) ||
+  const basketball = data.category === recruitingSections.basketball.label || /basketball/i.test(data.category || "") || path === articlePath(legacyArticleSlug) ||
     (data.category === "Other News" && /basketball|\bCBB\b/i.test(data.title + " " + (data.excerpt || "")));
   const fallbackCategory = basketball ? "College Basketball" : "College Football";
   const [schoolStories, topicStories, generalStories, optimizedHtml] = await Promise.all([

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import type { Article } from "@/components/ArticleCard";
 import { articlePath } from "@/lib/articlePaths";
 import { StoryImage } from "@/components/StoryImage";
+import { isRecruitingCategory } from "@/lib/articleCategories";
 
 export function NewsCard({ article, featured = false, secondary = false, basketballBand = false }: {
   article: Article; featured?: boolean; secondary?: boolean; basketballBand?: boolean;
@@ -46,7 +47,7 @@ function matchesTopic(article: Article, filter: string) {
   const text = `${article.title} ${article.excerpt ?? ""}`;
   switch (filter) {
     case "All": return true;
-    case "Recruiting": return article.school === "Recruiting" || article.category === filter || /recruit|\bcommit|\bflip/i.test(text);
+    case "Recruiting": return article.school === "Recruiting" || isRecruitingCategory(article.category) || /recruit|\bcommit|\bflip/i.test(text);
     case "Rankings": return /rank|\btop\s+\d|countdown/i.test(text);
     case "Analysis": return article.category === filter || /analysis|breakdown|what we learned|keys to/i.test(text);
     case "2027 Class": return /\b2027\b/.test(text);
@@ -80,7 +81,7 @@ export function NewsFeed({ articles, recruiting = false, basketball = false, rai
       <select aria-label="Sort articles" value={oldest ? "oldest" : "latest"} onChange={e => setOldest(e.target.value === "oldest")}><option value="latest">Latest</option><option value="oldest">Oldest</option></select>
     </div>
     <div className={rail ? "recruiting-layout" : undefined}>
-      <div>{lead ? <NewsCard article={lead} featured /> : <p>No articles match your search.</p>}
+      <div>{lead ? <NewsCard article={lead} featured /> : <p>{recruiting && !articles.length ? "No stories yet" : "No articles match your search."}</p>}
         <div className="newsroom-feed">{latest.map(article => <NewsCard article={article} key={article.id} />)}</div>
         {matches.length > limit && <button className="newsroom-more" type="button" onClick={() => setLimit(n => n + 12)}>Load more articles</button>}
       </div>
