@@ -29,12 +29,14 @@ import { schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
 import { getArticleImage, getXShareArticleUrl, siteUrl } from "@/lib/articleSocialImage";
 import { socialCardUrl } from "@/lib/pageMetadata";
 import { coverWidth, coverHeight } from "@/lib/articleCover";
+import { optimizeArticleBodyImages } from "@/lib/articleBodyImages";
 
 export const revalidate = 60;
 export const dynamic = "force-static";
 export const generateStaticParams = () => [];
 
 const getArticle = cache(async (slug: string) => {
+  if (slug.trim().length < 3) return null;
   const supabase = editorialClient();
   const lookup = (value: string) => supabase.from("articles").select("*,writer:writer_profiles!writer_profile_id(*)").eq("slug", value).or(publicArticles()).maybeSingle();
   let { data, error } = await lookup(slug);
@@ -43,6 +45,11 @@ const getArticle = cache(async (slug: string) => {
 
   return data ? { ...data, writer: data.writer as Writer | null } : null;
 });
+
+function articleAuthor(data: NonNullable<Awaited<ReturnType<typeof getArticle>>>) {
+  const name = data.writer?.name || (typeof data.body === "object" && data.body?.author_name) || data.author_name || "Top Tier";
+  return typeof name === "string" && name.trim().toLowerCase() === "kary haeth" ? "Kary Heath" : name;
+}
 
 export async function generateMetadata({
   params,
@@ -78,18 +85,14 @@ export async function generateMetadata({
       url: canonical,
       publishedTime: data.published_at || undefined,
       modifiedTime: data.content_updated_at || data.updated_at || data.published_at || undefined,
-      authors: [
-        (typeof data.body === "object" && data.body?.author_name) ||
-          data.writer?.name || data.author_name ||
-          "Top Tier",
-      ],
+      authors: [articleAuthor(data)],
       section: data.category,
       images: [
         {
           url: socialImage,
           secureUrl: socialImage,
           alt: imageAlt,
-          type: "image/png",
+          type: "image/jpeg",
           width: 1200,
           height: 630,
         },
@@ -112,7 +115,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const rawBody = (typeof data.body === "object" ? data.body?.html : data.body) || data.body_html || "";
   const { body, ranks, methodology, criteria, takeaways } = articlePresentation(rawBody, data.excerpt, authoredTakeaways(data.body));
   const writer = data.writer;
-  const author = writer?.name || (typeof data.body === "object" && data.body?.author_name) || data.author_name || "Top Tier";
+  const author = articleAuthor(data);
   const school = schoolByName(data.school);
   const schoolSlug = school?.slug || data.school?.trim().toLowerCase().replace(/\s+/g, "-");
   const beat = school;
@@ -127,7 +130,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const handle = writer ? writerXHandle(writer) : null;
   const coverAlt = articleCoverAlt(data);
   const { sponsored, name: partnerName } = articleSponsorship(data);
-  const articleHtml = withFollowPromo(body, data.body?.auto_follow === true);
+  const articleHtml = optimizeArticleBodyImages(withFollowPromo(body, data.body?.auto_follow === true));
   const football = { name: "College Football", path: "/college-football" };
   const topic = school ? { name: school.name, path: `/schools/${school.slug}` } :
     data.school === "Recruiting" || data.category === "Recruiting" ? { name: "Recruiting", path: "/recruiting" } :
@@ -148,10 +151,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const basketball = /basketball/i.test(data.category || "") || path === articlePath(legacyArticleSlug) ||
     (data.category === "Other News" && /basketball|\bCBB\b/i.test(data.title + " " + (data.excerpt || "")));
   const fallbackCategory = basketball ? "College Basketball" : "College Football";
-  const [schoolStories, topicStories, generalStories] = await Promise.all([
+  const [schoolStories, topicStories, generalStories, optimizedHtml] = await Promise.all([
     schools.length ? stories({ taggedSchools: schools, limit: 9 }) : Promise.resolve([]),
     heisman ? stories({ titleContains: "Heisman", limit: 8 }) : stories({ category: data.category, limit: 8 }),
     stories({ limit: 14 }),
+    articleHtml,
   ]);
   const otherStories = (items: typeof schoolStories) => {
     const seen = new Set([path]);
@@ -223,7 +227,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </section>}
             <nav className="rank-jumps" aria-label="Jump to rank"><ul>{rankLinks}</ul></nav>
           </> : null}
-          <RenderedArticleContent html={sponsored ? tagSponsoredLinks(articleHtml, partnerName, true) : articleHtml} className="prose editorial-prose" sponsored={sponsored} />
+          <RenderedArticleContent html={sponsored ? tagSponsoredLinks(optimizedHtml, partnerName, true) : optimizedHtml} className="prose editorial-prose" sponsored={sponsored} />
           {writer && <WriterCard writer={writer} />}
         </article>
         <aside className="editorial-rail">

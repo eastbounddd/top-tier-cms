@@ -1,5 +1,7 @@
 "use client";
 
+import { articleSlugFromTitle, isArticleSlug } from "@/lib/articlePaths";
+
 import {
   ChangeEvent,
   useEffect,
@@ -30,12 +32,6 @@ const templates = {
   "Rankings / List": ["Ranking Criteria", "The Rankings", "What Stands Out"],
 };
 
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
 
 type FormState = {
   title: string;
@@ -678,7 +674,11 @@ const deleteArticle = async () => {
       return;
     }
 
-    const articleSlug = form.slug || slugify(form.title);
+    const articleSlug = form.slug.trim().toLowerCase() || articleSlugFromTitle(form.title);
+    if (!isArticleSlug(articleSlug)) {
+      setMessage("Use a URL slug of at least 3 characters with lowercase letters, numbers or hyphens.");
+      return;
+    }
     if (["published", "scheduled"].includes(status) && form.status !== "published" && (articleSlug.length < 8 || !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(articleSlug))) {
       setMessage("Use a descriptive URL slug of at least 8 characters with hyphen-separated words.");
       return;
@@ -979,7 +979,7 @@ const deleteArticle = async () => {
         </details>
         <details className="cms-editor-drawer" open={!writerId && !authorName}>
           <summary>Article Settings</summary>
-          <label>URL Slug <input value={form.slug} placeholder={slugify(form.title)} onChange={e => setForm(f => ({ ...f, slug: slugify(e.target.value) }))} /></label>
+          <label>URL Slug <input value={form.slug} placeholder={articleSlugFromTitle(form.title)} onChange={e => setForm(f => ({ ...f, slug: e.target.value }))} /></label>
           {!writerId && <label>Author Name <input value={authorName} onChange={e => setAuthorName(e.target.value)} /></label>}
           <fieldset className="cms-story-labels"><legend>Labels</legend>
             <p>Choose up to two.</p>
@@ -1032,7 +1032,7 @@ const deleteArticle = async () => {
             onClick={() => setTab(value)}>{value}</button>)}
         </div>
         {tab === "Google" ? <div className="cms-search-preview">
-          <small>toptierstate.net › articles › {form.slug || slugify(form.title) || "your-slug"}</small>
+          <small>toptierstate.net › articles › {form.slug || articleSlugFromTitle(form.title) || "your-slug"}</small>
           <h2>{form.title || "Your headline appears here"}</h2><p>{form.excerpt.slice(0, 155)}</p>
         </div> : tab === "X Card" ? <div className="cms-x-preview">
           <b>@TopTierStateX</b>

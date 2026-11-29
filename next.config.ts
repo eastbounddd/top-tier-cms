@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "**.supabase.co" },
+      { protocol: "https", hostname: "encrypted-tbn0.gstatic.com", pathname: "/images" },
+      { protocol: "https", hostname: "images.openai.com", pathname: "/static-rsc-4/**" },
       { protocol: "https", hostname: "a.espncdn.com" },
       { protocol: "https", hostname: "unavatar.io" }
     ]

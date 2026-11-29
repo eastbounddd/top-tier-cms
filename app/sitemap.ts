@@ -115,10 +115,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  const hasRenamedArticle = articles.some(article => article.slug === legacyArticleSlug);
-  const articlePages: MetadataRoute.Sitemap = articles.filter(article => !hasRenamedArticle || article.slug !== "n").map((article) => ({
+  const articlePages: MetadataRoute.Sitemap = articles.filter(article => article.slug.trim().length >= 3).map((article) => ({
     url: siteUrl + articlePath(article.slug),
-    lastModified: article.content_updated_at || article.updated_at || article.published_at || undefined,
+    lastModified: article.updated_at || article.published_at || undefined,
     changeFrequency: "weekly",
     priority: 0.8,
   }));

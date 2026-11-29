@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { authoredTakeaways, takeawayMax, takeawayMin } from "@/lib/articlePresentation";
 import { isStoryLabel, type StoryLabel } from "@/lib/storyLabels";
 import { canPublish, chicagoDate } from "@/lib/articleWorkflow";
+import { isArticleSlug } from "@/lib/articlePaths";
 import { createClient } from "@/lib/supabase/server";
 
 type ArticleFields = {
@@ -45,6 +46,7 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
   }
   if (typeof fields.title !== "string" || !fields.title.trim() || typeof fields.slug !== "string" || !fields.slug.trim() ||
       typeof fields.body?.html !== "string" || !fields.body.author_name?.trim()) return { error: "Add a headline, URL slug and byline." };
+  if (!isArticleSlug(fields.slug)) return { error: "Use a URL slug of at least 3 characters with lowercase letters, numbers or hyphens." };
   const previous = existing?.data;
   const newTakeaways = fields.body.keyTakeaways;
   if (newTakeaways !== undefined) {
