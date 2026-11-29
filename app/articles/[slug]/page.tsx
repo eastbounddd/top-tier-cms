@@ -26,7 +26,8 @@ import { EditorialNewsletter, JsonLd, LiveBoards, MoreStories, QuickJump, School
 import { articlePath, editorialClient, itemList, legacyArticleSlug, schoolByName, stories } from "@/lib/editorial";
 import { articlePresentation, authoredTakeaways, takeawayLead } from "@/lib/articlePresentation";
 import { schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
-import { getArticleImage, getSocialImageUrl, getXShareArticleUrl, siteUrl } from "@/lib/articleSocialImage";
+import { getArticleImage, getXShareArticleUrl, siteUrl } from "@/lib/articleSocialImage";
+import { socialCardUrl } from "@/lib/pageMetadata";
 import { coverWidth, coverHeight } from "@/lib/articleCover";
 
 export const revalidate = 60;
@@ -59,8 +60,7 @@ export async function generateMetadata({
   }
 
   const canonical = siteUrl + articlePath(data.slug);
-  const image = getArticleImage(data);
-  const socialImage = getSocialImageUrl(data.slug, image);
+  const socialImage = socialCardUrl(articlePath(data.slug));
   const imageAlt = articleCoverAlt(data);
   const description =
     data.excerpt?.replace(/[#\p{Extended_Pictographic}]/gu, "").replace(/\s+/g, " ").trim().slice(0,160) ||
@@ -90,8 +90,8 @@ export async function generateMetadata({
           secureUrl: socialImage,
           alt: imageAlt,
           type: "image/png",
-          width: coverWidth,
-          height: coverHeight,
+          width: 1200,
+          height: 630,
         },
       ],
     },
@@ -137,7 +137,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const path = articlePath(data.slug);
   const canonical = siteUrl + path;
   const image = getArticleImage(data);
-  const socialImage = getSocialImageUrl(data.slug, image);
+  const socialImage = socialCardUrl(path);
   const published = data.published_at || undefined;
   const modified = data.content_updated_at || data.updated_at || published;
   const caption = typeof data.body?.cover_caption === "string" ? data.body.cover_caption : "";
@@ -181,7 +181,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const news = {
     "@context": "https://schema.org", "@type": "NewsArticle",
     headline: data.title, description: data.excerpt || (takeaways[0] ? Object.values(takeawayLead(takeaways[0])).join("") : data.title),
-    image: [{ "@type": "ImageObject", url: socialImage, width: coverWidth, height: coverHeight }],
+    image: [{ "@type": "ImageObject", url: socialImage, width: 1200, height: 630 }],
     datePublished: published, dateModified: modified,
     author: [{ "@type": /^@?tops*tier/i.test(author) ? "Organization" : "Person", name: author, ...(writer ? { url: siteUrl + writerPath(writer.slug) } : {}), ...(photo ? { image: new URL(photo, siteUrl).href } : {}) }],
     publisher: { "@type": "Organization", ...organization, name: "Top Tier Media" }, mainEntityOfPage: canonical,
