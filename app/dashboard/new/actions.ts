@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authoredTakeaways, takeawayMax, takeawayMin } from "@/lib/articlePresentation";
 import { isStoryLabel, type StoryLabel } from "@/lib/storyLabels";
-import { canPublish, chicagoDate } from "@/lib/articleWorkflow";
+import { canPublish, canPublishOwnArticle, chicagoDate } from "@/lib/articleWorkflow";
 import { isArticleSlug } from "@/lib/articlePaths";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,6 +23,11 @@ type ArticleFields = {
   schedule?: string;
 };
 
+function revalidatePublication() {
+  revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
+}
+
 export async function saveArticle(id: string | null, fields: ArticleFields, updatedAt: string | null) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -31,14 +36,20 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
   const articles = supabase.from("articles");
   const [{ data: profile }, existing] = await Promise.all([
     supabase.from("profiles").select("role,display_name").eq("id", user.id).maybeSingle(),
-    id ? articles.select("id,status,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
+    id ? articles.select("id,author_id,status,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
   ]);
   if (existing?.error) return { error: existing.error.message };
-  if (id && !existing?.data) return { error: "Article not found or you don't have permission to save it." };
+  if (id && (!existing?.data || (!canPublish(profile?.role) && existing.data.author_id !== user.id))) {
+    return { error: "Article not found or you don't have permission to save it." };
+  }
   if (id && existing?.data?.updated_at !== updatedAt) return { error: "This article changed since you opened it. Copy any unsaved edits before reloading." };
   if (!["draft", "ready_for_review", "scheduled", "published"].includes(fields.status)) return { error: "Invalid article status." };
-  if (!canPublish(profile?.role) && ([fields.status, existing?.data?.status].some(status => status === "published" || status === "scheduled"))) {
-    return { error: "Only editors can change published or scheduled articles." };
+  if (!canPublish(profile?.role) && [fields.status, existing?.data?.status].includes("scheduled")) {
+    return { error: "Only editors can schedule or change scheduled articles." };
+  }
+  if ((fields.status === "published" && !canPublishOwnArticle(profile?.role)) ||
+      (existing?.data?.status === "published" && fields.status !== "published" && !canPublish(profile?.role))) {
+    return { error: "You don't have permission to make this publishing change." };
   }
   const scheduledAt = fields.status === "scheduled" ? chicagoDate(fields.schedule || "") : null;
   if (fields.status === "scheduled" && (!scheduledAt || Date.parse(scheduledAt) <= Date.now())) {
@@ -97,7 +108,7 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
     : await articles.insert({ ...payload, author_id: user.id }).select("id,updated_at").single();
   if (error || !data) return { error: error?.message || "The article changed or you no longer have permission to save it." };
   if (previous?.status === "published" || previous?.status === "scheduled" || ["published", "scheduled"].includes(fields.status)) {
-    revalidatePath("/", "layout");
+    revalidatePublication();
   }
   if (fields.status !== "draft") redirect("/dashboard");
   return { error: null, id: data.id, updatedAt: data.updated_at };
@@ -119,5 +130,5 @@ export async function publishReviewedArticle(id: string) {
     .update({ status: "published", published_at: new Date().toISOString() })
     .eq("id", id).eq("updated_at", story.updated_at).in("status", ["ready_for_review", "pending_review"]).select("id").maybeSingle();
   if (error || !data) throw new Error(error?.message || "This article is no longer ready for review.");
-  revalidatePath("/", "layout");
+  revalidatePublication();
 }

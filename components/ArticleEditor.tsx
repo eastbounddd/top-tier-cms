@@ -59,8 +59,8 @@ const createEditorXPreview = (url: string) => {
 
 const articleUnavailable = "Article not found or you don't have permission to save it.";
 
-export function ArticleEditor({ initialId, editorRole, displayName }: {
-  initialId: string | null; editorRole: boolean; displayName: string;
+export function ArticleEditor({ initialId, userId, editorRole, publishOwn, displayName }: {
+  initialId: string | null; userId: string; editorRole: boolean; publishOwn: boolean; displayName: string;
 }) {
   const id = useRef(initialId);
   const hydratedId = useRef<string | null>(null);
@@ -84,6 +84,7 @@ export function ArticleEditor({ initialId, editorRole, displayName }: {
     setMetadata(current => ({ ...current, [key]: value }));
   const router = useRouter();
   const editor = useRef<HTMLDivElement>(null);
+  const publishDialog = useRef<HTMLDialogElement>(null);
   const mediaInput = useRef<HTMLInputElement>(null);
   const mediaInsertionMarker = useRef<HTMLSpanElement | null>(null);
   const mediaInsertionBookmark = useRef<{
@@ -146,7 +147,7 @@ export function ArticleEditor({ initialId, editorRole, displayName }: {
           setMessage(error.message);
           return;
         }
-        if (!data) {
+        if (!data || (!editorRole && data.author_id !== userId)) {
           setMessage(articleUnavailable);
           return;
         }
@@ -206,7 +207,7 @@ export function ArticleEditor({ initialId, editorRole, displayName }: {
         });
       });
     return () => { active = false; };
-  }, [initialId, displayName]);
+  }, [initialId, displayName, editorRole, userId]);
 
   useEffect(() => {
     document.addEventListener("selectionchange", rememberEditorSelection);
@@ -783,7 +784,8 @@ const deleteArticle = async () => {
   const previewImage = coverPreview || form.cover_image_url;
   const { body: previewBody, takeaways } = articlePresentation(editorHtml, form.excerpt, metadata.keyTakeaways.map(text => text.trim()).filter(Boolean));
   const locked = Boolean(initialId && initialId !== loadedArticleId) ||
-    (!editorRole && ["published", "scheduled"].includes(form.status));
+    (!editorRole && (form.status === "scheduled" || (form.status === "published" && !publishOwn)));
+  const keepPublished = !editorRole && form.status === "published";
   return (
     <div className="editor-layout">
       <section className="editor-form" onChangeCapture={markChanged}>
@@ -999,9 +1001,12 @@ const deleteArticle = async () => {
           <label className="check"><input type="checkbox" checked={metadata.auto_follow} onChange={e => setMeta("auto_follow", e.target.checked)} />Auto-insert mid-article Follow @TopTierStateX card</label>
           <label className="check"><input type="checkbox" checked={metadata.preferred_source} onChange={e => setMeta("preferred_source", e.target.checked)} />Show Google Preferred Source card</label>
         </details>
-        {editorRole && <label>Schedule Publish (Central Time)
-          <input type="datetime-local" value={schedule} onChange={e => setSchedule(e.target.value)} />
-        </label>}
+        {editorRole && <>
+          <label>Schedule Publish (Central Time)
+            <input type="datetime-local" value={schedule} onChange={e => setSchedule(e.target.value)} />
+          </label>
+          <button type="button" disabled={busy || locked || !schedule} onClick={() => save("scheduled")} className="outline-button">Schedule Publish</button>
+        </>}
         {uploading && <p className="editor-uploading">{uploading}</p>}
         {message && <p className="editor-message" role="status">{message}</p>}
         <div className="editor-actions">
@@ -1009,14 +1014,25 @@ const deleteArticle = async () => {
             <ul>{checks.map(([pass, label]) => <li key={label} className={pass ? "cms-good" : "cms-warning"}>{pass ? "✓" : "●"} {label}</li>)}</ul>
           </details>
           {savedAt && <span role="status">Saved · {savedAt}</span>}
-          {id.current && !locked && <button type="button" disabled={busy} onClick={deleteArticle} className="delete-button">Delete Article</button>}
-          <button disabled={busy || locked} onClick={() => save("draft")} className="outline-button">Save Draft</button>
-          <button disabled={busy || locked} onClick={() => save("ready_for_review")} className="outline-button">Submit for Review</button>
-          {editorRole && <>
-            <button disabled={busy || locked || !schedule} onClick={() => save("scheduled")} className="outline-button">Schedule Publish</button>
-            <button disabled={busy || locked} onClick={() => save("published")} className="red-button">Publish</button>
-          </>}
+          {id.current && !locked && !keepPublished && <button type="button" disabled={busy} onClick={deleteArticle} className="delete-button">Delete Article</button>}
+          <button disabled={busy || locked || keepPublished} onClick={() => save("draft")} className="outline-button">Save Draft</button>
+          <button disabled={busy || locked || keepPublished} onClick={() => save("ready_for_review")} className="outline-button">Submit for Review</button>
+          {publishOwn && <button type="button" disabled={busy || locked} className="red-button" onClick={() => {
+            const dialog = publishDialog.current;
+            if (!dialog) return;
+            dialog.returnValue = "";
+            dialog.showModal();
+          }}>Publish</button>}
         </div>
+        <dialog ref={publishDialog} className="cms-editor-dialog" aria-labelledby="publish-confirmation" onClose={() => {
+          if (publishDialog.current?.returnValue === "publish") void save("published");
+        }}>
+          <p id="publish-confirmation">Publish this article live on toptierstate.net now?</p>
+          <form method="dialog" className="editor-actions">
+            <button type="submit" value="cancel" className="outline-button" autoFocus>Cancel</button>
+            <button type="submit" value="publish" className="red-button">Publish</button>
+          </form>
+        </dialog>
         {picker && <ArticlePicker context={picker} onChoose={chooseLink} onClose={() => setPicker(null)} />}
         {promo && <PromoEditor school={form.school} promo={promo.value} onClose={() => setPromo(null)} onSave={value => {
           const html = promoHtml(value);

@@ -2,6 +2,7 @@
   `status.eq.published,and(status.eq.scheduled,published_at.lte.${new Date(Math.floor(Date.now() / 60000) * 60000).toISOString()})`;
 
 export const canPublish = (role?: string) => ["owner", "editor", "admin"].includes(role || "");
+export const canPublishOwnArticle = (role?: string) => role === "writer" || canPublish(role);
 
 export const chicagoDate = (value: string) => {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return null;

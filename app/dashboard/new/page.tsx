@@ -1,6 +1,6 @@
 ﻿import { redirect } from "next/navigation";
 import { ArticleEditor } from "@/components/ArticleEditor";
-import { canPublish } from "@/lib/articleWorkflow";
+import { canPublish, canPublishOwnArticle } from "@/lib/articleWorkflow";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -11,5 +11,6 @@ export default async function NewArticlePage({ searchParams }: { searchParams: P
   const { data: profile } = await db.from("profiles").select("role,display_name").eq("id", user.id).maybeSingle();
   const { id } = await searchParams;
   return <main id="main-content" className="editor-page"><ArticleEditor initialId={id || null}
-    editorRole={canPublish(profile?.role)} displayName={profile?.display_name || ""} /></main>;
+    userId={user.id} editorRole={canPublish(profile?.role)} publishOwn={canPublishOwnArticle(profile?.role)}
+    displayName={profile?.display_name || ""} /></main>;
 }
