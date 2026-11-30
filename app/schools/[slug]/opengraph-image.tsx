@@ -15,6 +15,6 @@ export default async function SchoolImage({ params }: { params: Promise<{ slug: 
   const { primary, secondary } = schoolColors(school.slug);
   return solidCard({ title: school.name, background: primary, accent: secondary,
     accentWidth: school.slug === "arkansas" ? 12 : 20,
-    handle: school.xHandle, schoolCard: true, teamLogo: await ogSchoolLogo(school),
-    subtitle: "Football News, Recruiting & Analysis", max: 122, rows: 1 });
+    handle: school.xHandle, teamLogo: await ogSchoolLogo(school),
+    subtitle: "News, Recruiting & Analysis", max: 122, rows: 1 });
 }

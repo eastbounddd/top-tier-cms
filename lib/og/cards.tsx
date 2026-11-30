@@ -30,13 +30,6 @@ function Headline({ text, width, max = 90, rows = 2, measure }: {
   </div>;
 }
 
-function Pill({ children, background }: { children: ReactNode; background?: string }) {
-  return <div style={{ display: "flex", alignSelf: "flex-start", border: "1.5px solid rgba(255,255,255,0.38)",
-    background: background || "rgba(12,14,23,0.63)", color: "#fff", padding: "10px 21px", borderRadius: 50, fontSize: 23 }}>
-    {children}
-  </div>;
-}
-
 function Brand({ logo, handle, teamLogo }: { logo: string; handle: string; teamLogo?: string }) {
   return <div style={{ position: "absolute", right: 42, top: 130, width: 318, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
     {teamLogo ? <div style={{ display: "flex", width: 282, height: 282, alignItems: "center", justifyContent: "center", background: "#fff", borderRadius: 32 }}>
@@ -55,11 +48,11 @@ function Brand({ logo, handle, teamLogo }: { logo: string; handle: string; teamL
 type SolidCard = {
   title: string; background?: string; accent?: string; accentWidth?: number; handle?: string;
   kicker?: string; subtitle?: string; extra?: ReactNode; portrait?: { src?: string; initials: string };
-  max?: number; rows?: number; schoolCard?: boolean; teamLogo?: string;
+  max?: number; rows?: number; teamLogo?: string;
 };
 
 export async function solidCard({ title, background = navy, accent = crimson, accentWidth = 18,
-  handle = "TopTierStateX", kicker, subtitle, extra, portrait, max, rows, schoolCard, teamLogo }: SolidCard) {
+  handle = "TopTierStateX", kicker, subtitle, extra, portrait, max, rows, teamLogo }: SolidCard) {
   const { fonts, logo, measure } = await ogAssets();
   return new ImageResponse(
     <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background, color: "#fff", fontFamily: "Inter" }}>
@@ -78,14 +71,13 @@ export async function solidCard({ title, background = navy, accent = crimson, ac
         <div style={{ width: 76, height: 6, background: accent }} />
         {subtitle && <div style={{ fontSize: 28, lineHeight: 1.13 }}>{subtitle}</div>}
         {extra}
-        {!schoolCard && <Pill>toptierstate.net · 100% free</Pill>}
       </div>
       <Brand logo={logo} handle={handle} teamLogo={teamLogo} />
     </div>, { ...ogSize, fonts, headers: cacheHeaders },
   );
 }
 
-export const defaultCard = () => solidCard({ title: "College Football News, Recruiting & Analysis", kicker: "TOP TIER", max: 85 });
+export const defaultCard = () => solidCard({ title: "College Sports News, Recruiting & Analysis", kicker: "TOP TIER", max: 85 });
 
 export async function photoCard(title: string, photo: string) {
   const { fonts, measure } = await ogAssets();
@@ -95,9 +87,8 @@ export async function photoCard(title: string, photo: string) {
       <img src={photo} alt="" width={1200} height={630} style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, objectFit: "cover" }} />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(0deg, rgba(0,0,0,0.94), rgba(0,0,0,0.52) 32%, rgba(0,0,0,0) 75%)" }} />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.36), rgba(0,0,0,0) 78%)" }} />
-      <div style={{ position: "absolute", bottom: 49, left: 62, display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ position: "absolute", bottom: 70, left: 62, display: "flex" }}>
         <Headline text={title} width={1076} max={72} measure={measure} />
-        <Pill>toptierstate.net</Pill>
       </div>
     </div>, { ...ogSize, fonts, headers: cacheHeaders },
   );

@@ -48,9 +48,22 @@ export async function middleware(request: NextRequest) {
   if (legacyWriter) {
     const [, section, encoded = ""] = legacyWriter;
     const slug = decodeURIComponent(encoded);
-    if (section === "author" || canonicalWriterSlug(slug) !== slug) {
+    const canonical = canonicalWriterSlug(slug);
+    if (section === "author" || canonical !== slug) {
       const destination = request.nextUrl.clone();
-      destination.pathname = section === "author" ? await legacyWriterPath(slug) : writerPath(slug);
+      if (section === "author") {
+        destination.pathname = await legacyWriterPath(slug);
+      } else {
+        const { data, error } = await publicDb().from("writer_profiles").select("slug")
+          .eq("slug", canonical).abortSignal(AbortSignal.timeout(3000)).maybeSingle();
+        if (error || !data) {
+          destination.pathname = "/writers";
+          const response = NextResponse.redirect(destination, 307);
+          response.headers.set("Cache-Control", "no-store");
+          return response;
+        }
+        destination.pathname = writerPath(data.slug);
+      }
       return NextResponse.redirect(destination, 301);
     }
     return NextResponse.next();

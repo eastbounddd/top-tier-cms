@@ -16,7 +16,8 @@ export const getWriter = cache(async (slug: string): Promise<Writer | null> => {
 });
 
 export async function listWriters(): Promise<Writer[]> {
-  const { data, error } = await editorialClient().from("writer_profiles").select("*").order("name");
+  const { data, error } = await editorialClient().from("writer_profiles")
+    .select("id,slug,name,profile_image,coverage,x_handle,bio,title,joined_date").order("name");
   if (error) throw new Error(error.message);
   return (data ?? []).filter(writer => canonicalWriterSlug(writer.slug) === writer.slug);
 }

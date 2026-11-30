@@ -36,6 +36,8 @@ test("discloses known partner articles and respects explicit editor settings", (
 
 test("retired writer slugs generate the current canonical path", () => {
   const { writerPath } = load("writerPaths");
-  assert.equal(writerPath("kary-haeth-ca0cf206"), "/writers/kary-heath-ab2ac1d3");
+  for (const slug of ["kary-heath", "kary-haeth", "kary-haeth-ca0cf206", "kary-heath-ab2ac1d3"]) {
+    assert.equal(writerPath(slug), "/writers/kary-heath");
+  }
   assert.equal(writerPath("a-writer"), "/writers/a-writer");
 });
