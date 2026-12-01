@@ -49,6 +49,16 @@
 .hub-outcome-W{color:#166534;font-weight:800}
 .hub-outcome-L{color:#b91c1c;font-weight:800}
 .hub-game-detail{display:none}
+.hub-schedule-compact,.hub-rail-schedule-only{display:none}
+.hub-top:not(:has(>section)):has(>.hub-rail-schedule-only){display:none}
+.hub-schedule-compact .hub-sport-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:5px}
+.hub-schedule-rows{padding:0;margin:0;list-style:none}
+.hub-schedule-rows>li{display:grid;grid-template-columns:3.15rem minmax(0,1fr) auto;align-items:center;gap:7px;padding:8px 0;font-size:12px}
+.hub-schedule-rows>li+li{border-top:1px solid #e5e7eb}
+.hub-schedule-rows time{color:var(--hub-muted)}
+.hub-schedule-rows .hub-matchup>div{min-width:0;overflow-wrap:anywhere}
+.hub-schedule-rows>li>span{white-space:nowrap}
+.hub-schedule-expand{display:block;padding:0;margin-top:8px;background:none;border:0;color:var(--hub-accent-ink);font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer}
 @media(min-width:640px){
   .hub-secondary,.hub-commits{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -61,5 +71,12 @@
   .hub-matchup .hub-game-mobile-date{display:none}
 }
 @media(min-width:980px){
+  .hub-top:has(>section):has(>aside:not(.hub-rail-schedule-only)){grid-template-columns:minmax(0,1fr) 340px}
+}
+@media(min-width:1024px){
+  .hub-schedule-compact{display:block}
+  .hub-schedule-full{display:none}
+  .hub-rail-schedule-only,.hub-top:not(:has(>section)):has(>.hub-rail-schedule-only){display:grid}
   .hub-top:has(>section):has(>aside){grid-template-columns:minmax(0,1fr) 340px}
+  .hub-top:not(:has(>section))>.hub-rail{width:min(100%,340px);justify-self:end}
 }

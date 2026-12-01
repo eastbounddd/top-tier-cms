@@ -30,6 +30,12 @@ export const formatGameTime = (date: string) => startTime.format(new Date(date))
 export const formatGameDate = (date: string) => fullDate.format(new Date(date));
 export const isFinal = (game: Game) => game.school_score !== null && game.opponent_score !== null;
 export const isUpcoming = (game: Game, now: number) => !isFinal(game) && Date.parse(game.starts_at) >= now;
+export function compactSchedule<T extends Game>(games: T[], now: number) {
+  const upcoming = games.filter(game => isUpcoming(game, now)).slice(0, 14);
+  const remaining = 14 - upcoming.length;
+  const recent = remaining ? games.filter(game => !isUpcoming(game, now)).slice(-remaining) : [];
+  return [...recent, ...upcoming];
+}
 export function countdown(date: string, now: number) {
   const days = Math.round((Date.parse(gameDay(date)) - Date.parse(gameDay(now))) / 86_400_000);
   return days <= 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;

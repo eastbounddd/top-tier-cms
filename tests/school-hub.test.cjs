@@ -36,3 +36,15 @@ test("derives records by sport and season from scored games only", () => {
   assert.equal(hub.isUpcoming(football.at(-1), now), true);
   assert.equal(hub.isUpcoming({ ...past, starts_at: "2026-11-11T22:00:00Z" }, now), false);
 });
+
+test("compact schedule retains the soonest games and fills with the most recent past games", () => {
+  const now = Date.parse("2026-11-17T00:00:00Z");
+  const games = Array.from({ length: 20 }, (_, i) => ({
+    id: i, starts_at: new Date(Date.UTC(2026, 10, i + 1)).toISOString(),
+    school_score: i < 16 ? 7 : null, opponent_score: i < 16 ? 3 : null,
+  }));
+  assert.deepEqual(hub.compactSchedule(games, now).map(game => game.id), games.slice(6).map(game => game.id));
+  const allUpcoming = games.map(game => ({ ...game, school_score: null, opponent_score: null }));
+  assert.deepEqual(hub.compactSchedule(allUpcoming, Date.UTC(2026, 9, 1)).map(game => game.id),
+    games.slice(0, 14).map(game => game.id));
+});

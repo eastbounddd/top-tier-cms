@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EditorialNewsletter, Story } from "@/components/Editorial";
-import { SchoolSchedule, GameSite } from "@/components/SchoolSchedule";
+import { SchoolSchedule, GameSite, type ScheduleGame } from "@/components/SchoolSchedule";
 import { StoryImage } from "@/components/StoryImage";
 import { WriterAvatar } from "@/components/WriterAvatar";
 import type { Article } from "@/components/ArticleCard";
@@ -32,7 +32,7 @@ function ArticleRow({ article }: { article: Article }) {
   </article>;
 }
 
-function HubRail({ school, data, now }: { school: School; data: HubData; now: number }) {
+function HubRail({ school, data, games, now }: { school: School; data: HubData; games: ScheduleGame[]; now: number }) {
   const records = (Object.keys(sports) as Sport[]).flatMap(sport => {
     const games = seasonGames(data.games, sport, now);
     return [{ label: sports[sport] + " overall", value: record(games) },
@@ -44,8 +44,8 @@ function HubRail({ school, data, now }: { school: School; data: HubData; now: nu
     const coach = data.coaches.find(entry => entry.role === role && entry.name.trim());
     return coach ? [{ ...coach, label }] : [];
   });
-  if (!records.length && !next && !coaches.length) return null;
-  return <aside className="hub-rail" aria-label={`${school.name} team information`}>
+  const scheduleOnly = !records.length && !next && !coaches.length;
+  return <aside className={`hub-rail${scheduleOnly ? " hub-rail-schedule-only" : ""}`} aria-label={`${school.name} team information`}>
     {records.length > 0 && <section className="hub-card"><h2>Record</h2>
       <dl className="hub-records">{records.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </section>}
@@ -55,6 +55,7 @@ function HubRail({ school, data, now }: { school: School; data: HubData; now: nu
       <p className="hub-meta">{[sports[next.sport], formatGameDate(next.starts_at), formatGameTime(next.starts_at), next.tv].filter(Boolean).join(" · ")}</p>
       <p className="hub-meta">{next.venue && <>{next.venue} · </>}<GameSite site={next.site} /></p>
     </section>}
+    <SchoolSchedule games={games} now={now} compact />
     {coaches.length > 0 && <section className="hub-card"><h2>Coaching staff</h2>
       <ul className="hub-coaches">{coaches.map(coach => <li key={coach.role}>
         <WriterAvatar name={coach.name} source={coach.photo_url} size={42} />
@@ -90,7 +91,7 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
         <Story article={lead} lead schoolLead />
         {rest.length > 0 && <div className="hub-secondary">{rest.slice(0, 2).map(article => <Story key={article.id} article={article} />)}</div>}
       </section>}
-      <HubRail school={school} data={data} now={now} />
+      <HubRail school={school} data={data} games={games} now={now} />
     </div>
     {(lead || data.links.length > 0) && <section className="hub-section"><h2>This Week</h2>
       <div className="hub-week">
