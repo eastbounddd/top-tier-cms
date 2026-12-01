@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { authoredTakeaways, takeawayMax, takeawayMin } from "@/lib/articlePresentation";
+import { normalizeArticleHeadings } from "@/lib/articleHeadingHtml";
 import { isStoryLabel, type StoryLabel } from "@/lib/storyLabels";
 import { canPublish, canPublishOwnArticle, chicagoDate } from "@/lib/articleWorkflow";
 import { isArticleSlug } from "@/lib/articlePaths";
@@ -124,7 +125,11 @@ async function persistArticle(id: string | null, fields: ArticleFields, updatedA
     is_top_story: fields.is_top_story,
     status: fields.status,
     writer_profile_id: fields.writer_profile_id,
-    body: { ...(typeof previous?.body === "object" ? previous.body : {}), ...fields.body },
+    body: {
+      ...(typeof previous?.body === "object" ? previous.body : {}),
+      ...fields.body,
+      html: normalizeArticleHeadings(fields.body.html),
+    },
     ...(publishedAt ? { published_at: publishedAt } : {}),
   };
 

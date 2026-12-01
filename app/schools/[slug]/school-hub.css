@@ -1,0 +1,65 @@
+.hub-content{--hub-text:#18181b;--hub-muted:#52525b;color:var(--hub-text);display:grid;gap:24px}
+.hub-content h2,.hub-content h3{margin:0;font-family:var(--font-display),sans-serif;line-height:1.1}
+.hub-content h2{font-size:28px;text-transform:uppercase;margin-bottom:12px}
+.hub-content h3{font-size:21px}
+.hub-content a:hover,.hub-content a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.hub-content p{margin:6px 0 0}
+.hub-top,.hub-rail,.hub-week,.hub-secondary,.hub-external,.hub-commits,.hub-boards{display:grid;gap:12px;min-width:0}
+.hub-top:empty{display:none}
+.hub-rail{align-content:start}
+.hub-top>section{min-width:0}
+.hub-top .story-meta time:not(:first-child)::before{content:"·";margin-right:7px}
+.hub-secondary{margin-top:12px}
+.hub-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:15px;min-width:0}
+.hub-content .hub-empty,.hub-meta{color:var(--hub-muted);font-size:13px}
+.hub-content .hub-kicker,.hub-section-title>a,.hub-coaches a{color:var(--hub-accent-ink);font-weight:700}
+.hub-content .hub-kicker{font-family:var(--font-display),sans-serif;font-size:15px;text-transform:uppercase;margin:0 0 4px}
+.hub-article-row{display:flex;gap:12px;align-items:center;padding:10px 0}
+.hub-article-row+.hub-article-row,.hub-boards li+li,.hub-coaches li+li{border-top:1px solid #e5e7eb}
+.hub-article-row h3{text-transform:uppercase;overflow-wrap:anywhere}
+.hub-article-thumb{position:relative;width:clamp(70px,20vw,128px);aspect-ratio:16/9;flex:none;overflow:hidden;border-radius:6px}
+.hub-article-thumb img{object-fit:cover}
+.hub-section-title{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px}
+.hub-section-title h2{margin-bottom:0}
+.hub-section-title>a{font-size:13px}
+.hub-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.hub-records>div{background:var(--hub-tint);border-radius:7px;padding:8px}
+.hub-records dt,.hub-coaches i{color:var(--hub-muted);font-size:12px}
+.hub-records dd{margin:2px 0 0;font:800 24px/1 var(--font-display),sans-serif}
+.hub-coaches,.hub-boards ul{margin:0;padding:0;list-style:none}
+.hub-coaches li{display:flex;align-items:center;gap:10px;padding:8px 0}
+.hub-coaches a,.hub-coaches i{display:block;font-size:13px}
+.hub-boards li{padding:10px 0}
+.hub-sport-toggle{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid #e5e7eb;padding:4px;border-radius:9px}
+.hub-sport-toggle button{padding:7px 10px;border:0;border-radius:5px;background:none;color:#18181b;font-weight:600;cursor:pointer}
+.hub-sport-toggle button[aria-pressed=true],.hub-game-home{background:var(--school-primary);color:var(--hub-primary-ink)}
+.hub-schedule{padding:0;overflow:hidden}
+.hub-schedule table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.hub-schedule :is(th,td){padding:10px;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere}
+.hub-schedule thead{display:none}
+.hub-game-day{background:#f8f9fa;color:#52525b}
+.hub-game-highlight{background:var(--hub-tint)}
+.hub-matchup{display:flex;align-items:center;gap:7px}
+.hub-matchup img{object-fit:contain;flex:none}
+.hub-matchup small{display:block;color:var(--hub-muted)}
+.hub-matchup a{font-weight:700;color:var(--hub-accent-ink)}
+.hub-game-site{display:inline-block;padding:3px 6px;border-radius:4px;font-size:10px;font-weight:800;text-transform:uppercase}
+.hub-game-away{background:#111;color:white}
+.hub-game-neutral{background:#e4e4e7;color:#27272a}
+.hub-outcome-W{color:#166534;font-weight:800}
+.hub-outcome-L{color:#b91c1c;font-weight:800}
+.hub-game-detail{display:none}
+@media(min-width:640px){
+  .hub-secondary,.hub-commits{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:768px){
+  .hub-boards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hub-commits{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hub-week:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hub-schedule thead{display:table-header-group}
+  .hub-game-detail{display:table-cell}
+  .hub-matchup .hub-game-mobile-date{display:none}
+}
+@media(min-width:980px){
+  .hub-top:has(>section):has(>aside){grid-template-columns:minmax(0,1fr) 340px}
+}

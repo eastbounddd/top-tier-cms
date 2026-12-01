@@ -13,7 +13,7 @@ const links = [
   ["/recruiting", "Recruiting"], ["/writers", "Writers"],
 ] as const;
 
-export function Header() {
+export function Header({ ticker = true }: { ticker?: boolean }) {
   return <>
     <header className="editorial-header">
       <div className="shell editorial-nav">
@@ -26,6 +26,6 @@ export function Header() {
         <MobileNavigation links={links} />
       </div>
     </header>
-    <BreakingBar />
+    {ticker && <BreakingBar />}
   </>;
 }

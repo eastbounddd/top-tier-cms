@@ -180,6 +180,7 @@
 .preview h2{margin:12px 0 10px;line-height:1.02}
 .preview p{margin-top:0}
 .toolbar button:hover,.upload-button:hover{border-color:#7b8491;background:#2d333b}
+.toolbar button[aria-pressed="true"]{border-color:#ef4256;background:#401b26}
 
 @media(max-width:1000px){
   .news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

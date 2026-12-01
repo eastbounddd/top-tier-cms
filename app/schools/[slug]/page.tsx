@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { JsonLd, LiveBoards, SchoolBadge, SchoolBeatCard, SchoolStoryList, Story } from "@/components/Editorial";
+import { JsonLd, SchoolBadge } from "@/components/Editorial";
+import { SchoolHubContent } from "@/components/SchoolHubContent";
+import { schoolHubData } from "@/lib/schoolHubData";
+import "./school-hub.css";
 import { XAccountLink } from "@/components/XAccountLink";
 import { stories, storyList } from "@/lib/editorial";
 import { canonicalSite, pageMetadata } from "@/lib/pageMetadata";
-import { schoolColors, schoolTheme } from "@/lib/schoolColors";
+import { schoolColors, schoolPrimaryPill, schoolTheme } from "@/lib/schoolColors";
 import { getSchoolBySlug, schools } from "@/lib/schools";
 import { breadcrumbSchema } from "@/lib/structuredData";
 
@@ -28,12 +31,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function SchoolPage({ params }: { params: Promise<{ slug: string }> }) {
   const school = getSchoolBySlug((await params).slug);
   if (!school) notFound();
-  const articles = await stories({ taggedSchools: [school.name], limit: 40 });
-  const [lead, ...latest] = articles.length ? articles : await stories({ category: "College Football", limit: 6 });
+  const [articles, data] = await Promise.all([
+    stories({ taggedSchools: [school.name], limit: 40 }), schoolHubData(school.slug),
+  ]);
   const displayHandle = school.xDisplayHandle || school.xHandle;
   const path = `/schools/${school.slug}`;
   return <>
-    <Header />
+    <Header ticker={false} />
     <main id="main-content" className="editorial school-hub shell" style={schoolTheme(school.slug)}>
       <div className="school-banner">
         <div className="school-banner-identity"><SchoolBadge school={school} size={44} banner /><div><h1>{school.name}</h1><p>School Hub · Football · Recruiting · Basketball</p><span className="free-note">✓ 100% Free · No Paywalls</span></div></div>
@@ -44,13 +48,12 @@ export default async function SchoolPage({ params }: { params: Promise<{ slug: s
         </div>}
       </div>
       <nav className="editorial-breadcrumb school-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">›</span><Link href="/schools">Schools</Link><span aria-hidden="true">›</span><span aria-current="page">{school.name}</span></nav>
-      <div className="school-hub-grid">
-        <div>{!articles.length && <h2 className="national-feed-label">More College Football</h2>}
-          {lead ? <Story article={lead} lead schoolLead={Boolean(articles.length)} /> : <p>No articles have been published yet.</p>}
-          {latest.length > 0 && <SchoolStoryList articles={latest} />}
-        </div>
-        <aside className="school-hub-rail"><SchoolBeatCard school={school} /><LiveBoards light /></aside>
-      </div>
+      <div style={{
+        "--hub-primary-ink": schoolPrimaryPill(school.slug).color,
+        "--hub-accent-ink": schoolPrimaryPill(school.slug).color === "#FFFFFF" ? schoolColors(school.slug).primary :
+          `color-mix(in srgb, ${schoolColors(school.slug).primary} 45%, #111)`,
+        "--hub-tint": `color-mix(in srgb, ${schoolColors(school.slug).primary} 8%, white)`,
+      } as React.CSSProperties}><SchoolHubContent school={school} articles={articles} data={data} now={Date.now()} /></div>
     </main>
     <Footer />
     <JsonLd data={[breadcrumbSchema([{ name: "Schools", path: "/schools" }, { name: school.name, path }]), storyList(`${school.name} stories`, articles),

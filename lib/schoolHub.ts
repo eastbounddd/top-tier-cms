@@ -1,0 +1,50 @@
+export const sports = { football: "Football", basketball: "Basketball" } as const;
+export const coachRoles = { head: "Head Coach", offense: "Offensive Coordinator", defense: "Defensive Coordinator" } as const;
+export const boardsForSchool = {
+  recruiting: { title: "Recruiting class board", empty: "No recruiting entries yet", statuses: ["Verbal", "Signed"] },
+  portal: { title: "Portal tracker", empty: "No portal entries yet", statuses: ["Entered", "Committed", "Withdrawn"] },
+  transfers: { title: "Transfers in & out", empty: "No transfers posted yet", statuses: ["In", "Out"] },
+} as const;
+export const externalSources = ["Rivals", "247Sports", "On3"] as const;
+export const gameSites = ["home", "away", "neutral"] as const;
+export const canManageSchoolHubs = (role?: string | null) => role === "owner" || role === "admin";
+export type ManagedHubEntry<T> = T & { is_public: boolean };
+export type Sport = keyof typeof sports;
+export type Game = {
+  id: string; sport: Sport; season: number; starts_at: string; opponent: string; opponent_slug: string | null;
+  opponent_rank: number | null; opponent_record: string | null; site: typeof gameSites[number]; venue: string | null; tv: string | null;
+  conference_game: boolean; school_score: number | null; opponent_score: number | null;
+};
+export type Coach = { role: keyof typeof coachRoles; name: string; photo_url: string | null; x_handle: string | null };
+export type ExternalStory = { slot: number; source: string; headline: string; url: string; writer_take: string | null };
+export type BoardEntry = {
+  id: string; board: keyof typeof boardsForSchool; class_year: number; announced_on: string;
+  player_name: string; position: string | null; status: string; stars: number | null; detail: string | null;
+};
+export const chicagoZone = "America/Chicago";
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: chicagoZone, year: "numeric", month: "2-digit", day: "2-digit" });
+export const gameDay = (date: string | number) => day.format(new Date(date));
+const fullDate = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, weekday: "long", month: "long", day: "numeric" });
+const startTime = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, hour: "numeric", minute: "2-digit" });
+export const formatGameTime = (date: string) => startTime.format(new Date(date)) + " CT";
+export const formatGameDate = (date: string) => fullDate.format(new Date(date));
+export const isFinal = (game: Game) => game.school_score !== null && game.opponent_score !== null;
+export const isUpcoming = (game: Game, now: number) => !isFinal(game) && Date.parse(game.starts_at) >= now;
+export function countdown(date: string, now: number) {
+  const days = Math.round((Date.parse(gameDay(date)) - Date.parse(gameDay(now))) / 86_400_000);
+  return days <= 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+export function result(game: Game) {
+  if (game.school_score === null || game.opponent_score === null) return undefined;
+  return game.school_score > game.opponent_score ? "W" : game.school_score < game.opponent_score ? "L" : "T";
+}
+export function seasonGames(games: Game[], sport: Sport, now: number) {
+  const sorted = games.filter(game => game.sport === sport).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  const current = sorted.find(game => isUpcoming(game, now)) ?? sorted.at(-1);
+  return sorted.filter(game => game.season === current?.season);
+}
+export function record(games: Game[]) {
+  const outcomes = games.map(result);
+  const [wins, losses, ties] = ["W", "L", "T"].map(outcome => outcomes.filter(value => value === outcome).length);
+  return wins + losses + ties ? `${wins}–${losses}${ties ? `–${ties}` : ""}` : undefined;
+}

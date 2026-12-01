@@ -2,6 +2,7 @@
 import { PublishButton } from "@/components/PublishButton";
 import { articleCategories } from "@/lib/articleCategories";
 import { canPublish } from "@/lib/articleWorkflow";
+import { canManageSchoolHubs } from "@/lib/schoolHub";
 import { getDashboardArticles } from "@/lib/dashboardArticles";
 import { dashboardFilters, dashboardHref, dashboardTabs, DASHBOARD_PAGE_SIZE, type DashboardQuery } from "@/lib/dashboardFilters";
 import { schoolsAlphabetical, compareSchoolNames } from "@/lib/schools";
@@ -22,6 +23,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     searchParams,
   ]);
   const editor = canPublish(profile?.role);
+  const manageHubs = canManageSchoolHubs(profile?.role);
   const filters = dashboardFilters(params);
   const [{ articles, counts, error }, { data: writerProfiles }, { data: options, error: optionsError }] = await Promise.all([
     getDashboardArticles(db, filters, editor ? undefined : user.id),
@@ -42,10 +44,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return <main id="main-content" className="dashboard">
     <aside><Image src="/top-tier-logo.png" alt="" width={120} height={120} /><nav>
       <Link href="/dashboard">Articles</Link><Link href="/dashboard/new">New Article</Link>
-      {editor && <Link href="/dashboard/writers">Manage Writers</Link>}<Link href="/">View Website</Link>
+      {editor && <Link href="/dashboard/writers">Manage Writers</Link>}{manageHubs && <Link href="/dashboard/schools">School Hubs</Link>}<Link href="/">View Website</Link>
     </nav><LogoutButton /></aside>
     <section className="dashboard-main">
-      {editor && <nav className="dashboard-mobile-nav" aria-label="Dashboard navigation"><Link href="/dashboard/writers">Manage Writers</Link></nav>}
+      {editor && <nav className="dashboard-mobile-nav" aria-label="Dashboard navigation"><Link href="/dashboard/writers">Manage Writers</Link>{manageHubs && <Link href="/dashboard/schools">School Hubs</Link>}</nav>}
       <div className="dashboard-head"><div><small>TOP TIER CMS</small><h1>Welcome, {profile?.display_name}</h1><p>{profile?.role?.toUpperCase()}</p></div>
         <Link className="red-button" href="/dashboard/new">+ New Article</Link></div>
       <nav className="cms-status-tabs" aria-label="Filter articles by status">

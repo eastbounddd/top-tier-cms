@@ -6,6 +6,7 @@ const blockTags = new Set([
   "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6",
   "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "pre", "section", "summary", "table", "ul",
 ]);
+export const articleBlockSelector = [...blockTags].join(",");
 const editLimit = 120;
 const publicLimit = 150;
 

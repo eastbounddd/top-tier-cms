@@ -25,6 +25,7 @@ import { articleSponsorship } from "@/lib/articleSponsorship";
 import { KeyTakeaways } from "@/components/KeyTakeaways";
 import { articlePresentation, authoredTakeaways, takeawayMax, takeawayMin, takeawaySoftLimit } from "@/lib/articlePresentation";
 import { articleHeadingIssues, normalizeArticleHeadings } from "@/lib/articleHeadingHtml";
+import { formatSelectedEditorBlocks, selectedHeading, type EditorBlockFormat } from "@/lib/editorBlockFormat";
 import { PreferredSource } from "@/components/PreferredSource";
 
 const templates = {
@@ -108,6 +109,7 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
     status: "draft",
   });
   const [editorHtml, setEditorHtml] = useState("");
+  const [activeHeading, setActiveHeading] = useState<"h2" | "h3" | null>(null);
   const [authorName, setAuthorName] = useState(displayName);
   const [writerId, setWriterId] = useState("");
   const [writers, setWriters] = useState<{id:string;name:string}[]>([]);
@@ -124,10 +126,10 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
     if (
       selection?.rangeCount &&
       editor.current &&
-      selection.anchorNode &&
-      editor.current.contains(selection.anchorNode)
+      editor.current.contains(selection.getRangeAt(0).commonAncestorContainer)
     ) {
       savedRange.current = selection.getRangeAt(0).cloneRange();
+      setActiveHeading(selectedHeading(editor.current, savedRange.current));
     }
   };
 
@@ -169,10 +171,11 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
           status: data.status === "pending_review" ? "ready_for_review" : data.status || "draft",
         });
 
-        const html =
+        const storedHtml =
           typeof data.body === "object" && data.body?.html
             ? data.body.html
             : typeof data.body === "string" ? data.body : data.body_html || "";
+        const html = normalizeArticleHeadings(storedHtml);
 
         const body = data.body;
         if (body && typeof body === "object") {
@@ -556,6 +559,15 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
   };
 
   const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!locked && !event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey) {
+      const digit = event.code.match(/^(?:Digit|Numpad)([023])$/)?.[1] ?? event.key;
+      if (digit === "0" || digit === "2" || digit === "3") {
+        event.preventDefault();
+        rememberEditorSelection();
+        formatEditorBlock(digit === "0" ? "p" : digit === "2" ? "h2" : "h3");
+        return;
+      }
+    }
     if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
     const selection = window.getSelection();
     if (!selection?.isCollapsed || !selection.rangeCount) return;
@@ -653,6 +665,25 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
     setEditorHtml(serializeEditorHtml());
   };
 
+  const formatEditorBlock = (format: EditorBlockFormat) => {
+    const root = editor.current;
+    if (!root || locked) return;
+    restoreSelection();
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer)) return;
+    const target = format === selectedHeading(root, range) ? "p" : format;
+    const formatted = formatSelectedEditorBlocks(root, range, target);
+    if (formatted && formatted !== range) {
+      selection.removeAllRanges();
+      selection.addRange(formatted);
+    }
+    if (!formatted) document.execCommand("formatBlock", false, target);
+    rememberEditorSelection();
+    onEditorInput();
+  };
+
   const chooseLink = (item: SearchResult) => {
     if (picker === "related") {
       insertHtmlAtCursor(promoHtml({ title: item.title, subtitle: "READ NEXT", button: "Read story →",
@@ -735,7 +766,7 @@ const deleteArticle = async () => {
     }
 
     try {
-      const bodyHtml = serializeEditorHtml();
+      const bodyHtml = normalizeArticleHeadings(serializeEditorHtml());
       setEditorHtml(bodyHtml);
       const payload = {
         title: form.title,
@@ -893,11 +924,12 @@ const deleteArticle = async () => {
           <button type="button" onClick={() => command("underline")}>
             <u>U</u>
           </button>
-          <button type="button" onClick={() => command("formatBlock", "h2")}>
-            H2
-          </button>
-          <button type="button" onClick={() => command("formatBlock", "h3")}>H3</button>
-          <button type="button" onClick={() => command("formatBlock", "p")}>Paragraph</button>
+          <button type="button" disabled={locked} aria-pressed={activeHeading === "h2"} aria-keyshortcuts="Control+Alt+2 Meta+Alt+2"
+            onMouseDown={event => event.preventDefault()} onClick={() => formatEditorBlock("h2")}>H2</button>
+          <button type="button" disabled={locked} aria-pressed={activeHeading === "h3"} aria-keyshortcuts="Control+Alt+3 Meta+Alt+3"
+            onMouseDown={event => event.preventDefault()} onClick={() => formatEditorBlock("h3")}>H3</button>
+          <button type="button" disabled={locked} aria-keyshortcuts="Control+Alt+0 Meta+Alt+0"
+            onMouseDown={event => event.preventDefault()} onClick={() => formatEditorBlock("p")}>Paragraph</button>
           <button type="button" onClick={() => command("formatBlock", "blockquote")}>Pull Quote</button>
           <button type="button" onClick={() => command("insertUnorderedList")}>
             • List
