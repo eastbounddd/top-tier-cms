@@ -48,3 +48,17 @@ test("compact schedule retains the soonest games and fills with the most recent 
   assert.deepEqual(hub.compactSchedule(allUpcoming, Date.UTC(2026, 9, 1)).map(game => game.id),
     games.slice(0, 14).map(game => game.id));
 });
+
+test("selects current-season rankings with CFP preference over AP for football", () => {
+  const rows = [
+    { sport: "football", season: 2026, poll: "AP", national_rank: 12 },
+    { sport: "football", season: 2026, poll: "CFP", national_rank: 8 },
+    { sport: "football", season: 2026, poll: "CFP", national_rank: 10 },
+    { sport: "basketball", season: 2026, poll: "AP", national_rank: 15 },
+    { sport: "basketball", season: 2025, poll: "AP", national_rank: 7 },
+  ];
+  assert.equal(hub.currentHubRanking(rows, "football", 2026).national_rank, 8);
+  assert.equal(hub.currentHubRanking(rows, "basketball", 2026).national_rank, 15);
+  assert.equal(hub.currentHubRanking(rows, "basketball", 2027), undefined);
+  assert.deepEqual([1, 2, 3, 11, 12, 13, 21].map(hub.ordinal), ["1st", "2nd", "3rd", "11th", "12th", "13th", "21st"]);
+});

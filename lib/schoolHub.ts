@@ -16,6 +16,10 @@ export type Game = {
   conference_game: boolean; school_score: number | null; opponent_score: number | null;
 };
 export type Coach = { role: keyof typeof coachRoles; name: string; photo_url: string | null; x_handle: string | null };
+export type HubRanking = {
+  sport: Sport; season: number; poll: string; national_rank: number | null;
+  conference_rank: number | null; conference_name: string | null;
+};
 export type ExternalStory = { slot: number; source: string; headline: string; url: string; writer_take: string | null };
 export type BoardEntry = {
   id: string; board: keyof typeof boardsForSchool; class_year: number; announced_on: string;
@@ -48,6 +52,19 @@ export function seasonGames(games: Game[], sport: Sport, now: number) {
   const sorted = games.filter(game => game.sport === sport).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const current = sorted.find(game => isUpcoming(game, now)) ?? sorted.at(-1);
   return sorted.filter(game => game.season === current?.season);
+}
+export function currentHubRanking(rankings: HubRanking[], sport: Sport, season: number | undefined) {
+  // The database supplies rows newest first.
+  const current = rankings.filter(row => row.season === season && row.sport === sport);
+  const latest = current[0];
+  return sport === "football" && latest?.poll.trim().toUpperCase() === "AP"
+    ? current.find(row => row.poll.trim().toUpperCase() === "CFP") ?? latest
+    : latest;
+}
+
+export function ordinal(rank: number) {
+  const suffix = rank % 100 >= 11 && rank % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[rank % 10] ?? "th";
+  return `${rank}${suffix}`;
 }
 export function record(games: Game[]) {
   const outcomes = games.map(result);

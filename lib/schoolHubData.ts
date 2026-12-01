@@ -1,13 +1,21 @@
 import { editorialClient } from "@/lib/editorial";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { BoardEntry, Coach, ExternalStory, Game, ManagedHubEntry } from "@/lib/schoolHub";
+import type { BoardEntry, Coach, ExternalStory, Game, HubRanking, ManagedHubEntry } from "@/lib/schoolHub";
 
 export async function schoolHubData(slug: string, db: SupabaseClient = editorialClient()) {
-  const { data, error } = await db.rpc("school_hub_content", { hub_slug: slug }, { get: true });
+  const [{ data, error }, rankingQuery] = await Promise.all([
+    db.rpc("school_hub_content", { hub_slug: slug }, { get: true }),
+    db.from("school_hub_rankings").select("sport,season,poll,national_rank,conference_rank,conference_name")
+      .eq("school_slug", slug).eq("is_public", true).order("updated_at", { ascending: false }).order("id"),
+  ]);
   if (error && !["PGRST202", "42883"].includes(error.code)) console.error("School hub content", slug, error.message);
+  if (rankingQuery.error && !["PGRST205", "42P01"].includes(rankingQuery.error.code)) {
+    console.error("School hub rankings", slug, rankingQuery.error.message);
+  }
   return {
     games: (data?.games ?? []) as Game[], coaches: (data?.coaches ?? []) as Coach[],
     links: (data?.links ?? []) as ExternalStory[], entries: (data?.entries ?? []) as BoardEntry[],
+    rankings: (rankingQuery.data ?? []) as HubRanking[],
     error: error?.message,
   };
 }

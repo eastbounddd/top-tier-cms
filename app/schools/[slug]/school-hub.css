@@ -26,6 +26,9 @@
 .hub-records>div{background:var(--hub-tint);border-radius:7px;padding:8px}
 .hub-records dt,.hub-coaches i{color:var(--hub-muted);font-size:12px}
 .hub-records dd{margin:2px 0 0;font:800 24px/1 var(--font-display),sans-serif}
+.hub-records+.hub-records{margin-top:8px}
+.hub-records dd small{display:block;margin-top:5px;color:var(--hub-muted);font:600 12px/1.2 var(--font-inter),sans-serif}
+.hub-rank-pill{display:inline-block;vertical-align:middle;margin-left:5px;padding:3px 5px;border-radius:999px;background:#fff;color:var(--hub-accent-ink);font:700 11px/1 var(--font-inter),sans-serif;white-space:nowrap}
 .hub-coaches,.hub-boards ul{margin:0;padding:0;list-style:none}
 .hub-coaches li{display:flex;align-items:center;gap:10px;padding:8px 0}
 .hub-coaches a,.hub-coaches i{display:block;font-size:13px}
@@ -33,23 +36,15 @@
 .hub-sport-toggle{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid #e5e7eb;padding:4px;border-radius:9px}
 .hub-sport-toggle button{padding:7px 10px;border:0;border-radius:5px;background:none;color:#18181b;font-weight:600;cursor:pointer}
 .hub-sport-toggle button[aria-pressed=true],.hub-game-home{background:var(--school-primary);color:var(--hub-primary-ink)}
-.hub-schedule{padding:0;overflow:hidden}
-.hub-schedule table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
-.hub-schedule :is(th,td){padding:10px;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere}
-.hub-schedule thead{display:none}
-.hub-game-day{background:#f8f9fa;color:#52525b}
-.hub-game-highlight{background:var(--hub-tint)}
 .hub-matchup{display:flex;align-items:center;gap:7px}
 .hub-matchup img{object-fit:contain;flex:none}
-.hub-matchup small{display:block;color:var(--hub-muted)}
 .hub-matchup a{font-weight:700;color:var(--hub-accent-ink)}
 .hub-game-site{display:inline-block;padding:3px 6px;border-radius:4px;font-size:10px;font-weight:800;text-transform:uppercase}
 .hub-game-away{background:#111;color:white}
 .hub-game-neutral{background:#e4e4e7;color:#27272a}
 .hub-outcome-W{color:#166534;font-weight:800}
 .hub-outcome-L{color:#b91c1c;font-weight:800}
-.hub-game-detail{display:none}
-.hub-schedule-compact,.hub-rail-schedule-only{display:none}
+.hub-schedule-desktop,.hub-coaching-desktop,.hub-rail-schedule-only{display:none}
 .hub-top:not(:has(>section)):has(>.hub-rail-schedule-only){display:none}
 .hub-schedule-compact .hub-sport-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:5px}
 .hub-schedule-rows{padding:0;margin:0;list-style:none}
@@ -59,6 +54,11 @@
 .hub-schedule-rows .hub-matchup>div{min-width:0;overflow-wrap:anywhere}
 .hub-schedule-rows>li>span{white-space:nowrap}
 .hub-schedule-expand{display:block;padding:0;margin-top:8px;background:none;border:0;color:var(--hub-accent-ink);font-weight:700;font-size:13px;text-decoration:underline;cursor:pointer}
+.hub-schedule-mobile .hub-sport-toggle:has(>button:only-child){grid-template-columns:1fr}
+.hub-schedule-mobile .hub-schedule-rows>li{grid-template-columns:2.9rem minmax(0,1fr) auto}
+.hub-schedule-mobile .hub-matchup>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-schedule-mobile .hub-schedule-rows>li>span{display:flex;justify-content:flex-end;max-width:min(42vw,10rem)}
+.hub-mobile-tv{font-size:inherit;color:var(--hub-muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
 @media(min-width:640px){
   .hub-secondary,.hub-commits{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -66,16 +66,10 @@
   .hub-boards{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hub-commits{grid-template-columns:repeat(4,minmax(0,1fr))}
   .hub-week:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hub-schedule thead{display:table-header-group}
-  .hub-game-detail{display:table-cell}
-  .hub-matchup .hub-game-mobile-date{display:none}
-}
-@media(min-width:980px){
-  .hub-top:has(>section):has(>aside:not(.hub-rail-schedule-only)){grid-template-columns:minmax(0,1fr) 340px}
 }
 @media(min-width:1024px){
-  .hub-schedule-compact{display:block}
-  .hub-schedule-full{display:none}
+  .hub-schedule-desktop,.hub-coaching-desktop{display:block}
+  .hub-schedule-mobile,.hub-coaching-mobile{display:none}
   .hub-rail-schedule-only,.hub-top:not(:has(>section)):has(>.hub-rail-schedule-only){display:grid}
   .hub-top:has(>section):has(>aside){grid-template-columns:minmax(0,1fr) 340px}
   .hub-top:not(:has(>section))>.hub-rail{width:min(100%,340px);justify-self:end}

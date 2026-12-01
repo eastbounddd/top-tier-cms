@@ -10,8 +10,8 @@ import { writerPath } from "@/lib/writerPaths";
 import { getSchoolBySlug, type School } from "@/lib/schools";
 import { schoolLogo } from "@/lib/schoolColors";
 import { schoolByName } from "@/lib/editorial";
-import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming,
-  record, seasonGames, sports, type BoardEntry, type Sport } from "@/lib/schoolHub";
+import { boardsForSchool, chicagoZone, coachRoles, countdown, currentHubRanking, formatGameDate, formatGameTime, isUpcoming,
+  ordinal, record, seasonGames, sports, type BoardEntry, type Sport } from "@/lib/schoolHub";
 import type { schoolHubData } from "@/lib/schoolHubData";
 
 type HubData = Awaited<ReturnType<typeof schoolHubData>>;
@@ -32,22 +32,47 @@ function ArticleRow({ article }: { article: Article }) {
   </article>;
 }
 
+function CoachingStaff({ coaches, mobile = false }: { coaches: HubData["coaches"]; mobile?: boolean }) {
+  const staff = Object.entries(coachRoles).flatMap(([role, label]) => {
+    const coach = coaches.find(entry => entry.role === role && entry.name.trim());
+    return coach ? [{ ...coach, label }] : [];
+  });
+  if (!staff.length) return null;
+  return <section className={`hub-card hub-coaching-${mobile ? "mobile" : "desktop"}`}><h2>Coaching staff</h2>
+    <ul className="hub-coaches">{staff.map(coach => <li key={coach.role}>
+      <WriterAvatar name={coach.name} source={coach.photo_url} size={42} />
+      <div><div className="hub-meta">{coach.label}</div><strong>{coach.name}</strong>
+        {coach.x_handle ? <a href={`https://x.com/${coach.x_handle}`} target="_blank" rel="noopener">@{coach.x_handle}</a> : <i>No public X account</i>}
+      </div>
+    </li>)}</ul>
+  </section>;
+}
+
 function HubRail({ school, data, games, now }: { school: School; data: HubData; games: ScheduleGame[]; now: number }) {
   const records = (Object.keys(sports) as Sport[]).flatMap(sport => {
     const games = seasonGames(data.games, sport, now);
-    return [{ label: sports[sport] + " overall", value: record(games) },
-      ...(school.conference && school.conference !== "Independent"
-        ? [{ label: `${sports[sport]} ${school.conference}`, value: record(games.filter(game => game.conference_game)) }] : [])];
-  }).filter(item => item.value);
-  const next = data.games.find(game => isUpcoming(game, now));
-  const coaches = Object.entries(coachRoles).flatMap(([role, label]) => {
-    const coach = data.coaches.find(entry => entry.role === role && entry.name.trim());
-    return coach ? [{ ...coach, label }] : [];
+    if (!games.length) return [];
+    const ranking = currentHubRanking(data.rankings, sport, games[0].season);
+    const overall = record(games);
+    const conference = school.conference && school.conference !== "Independent" ? school.conference : ranking?.conference_name;
+    const conferenceRecord = conference ? record(games.filter(game => game.conference_game)) : undefined;
+    const standingName = ranking?.conference_name?.trim() || conference;
+    const standing = ranking?.conference_rank && standingName ? `${ordinal(ranking.conference_rank)} in ${standingName}` : undefined;
+    return overall || conferenceRecord || ranking?.national_rank || standing
+      ? [{ sport, overall, conference, conferenceRecord, ranking, standing }] : [];
   });
-  const scheduleOnly = !records.length && !next && !coaches.length;
+  const next = data.games.find(game => isUpcoming(game, now));
+  const scheduleOnly = !records.length && !next && !games.length;
   return <aside className={`hub-rail${scheduleOnly ? " hub-rail-schedule-only" : ""}`} aria-label={`${school.name} team information`}>
     {records.length > 0 && <section className="hub-card"><h2>Record</h2>
-      <dl className="hub-records">{records.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {records.map(({ sport, overall, conference, conferenceRecord, ranking, standing }) => <dl className="hub-records" key={sport}>
+        {(overall || ranking?.national_rank) && <div><dt>{sports[sport]} overall</dt>
+          <dd>{overall}{ranking?.national_rank && <span className="hub-rank-pill">{ranking.poll} #{ranking.national_rank}</span>}</dd>
+        </div>}
+        {conference && (conferenceRecord || standing) && <div><dt>{sports[sport]} {conference}</dt>
+          <dd>{conferenceRecord}{standing && <small>{standing}</small>}</dd>
+        </div>}
+      </dl>)}
     </section>}
     {next && <section className="hub-card"><h2>Next game</h2>
       <p className="hub-kicker">{countdown(next.starts_at, now)}</p>
@@ -55,15 +80,9 @@ function HubRail({ school, data, games, now }: { school: School; data: HubData; 
       <p className="hub-meta">{[sports[next.sport], formatGameDate(next.starts_at), formatGameTime(next.starts_at), next.tv].filter(Boolean).join(" · ")}</p>
       <p className="hub-meta">{next.venue && <>{next.venue} · </>}<GameSite site={next.site} /></p>
     </section>}
-    <SchoolSchedule games={games} now={now} compact />
-    {coaches.length > 0 && <section className="hub-card"><h2>Coaching staff</h2>
-      <ul className="hub-coaches">{coaches.map(coach => <li key={coach.role}>
-        <WriterAvatar name={coach.name} source={coach.photo_url} size={42} />
-        <div><div className="hub-meta">{coach.label}</div><strong>{coach.name}</strong>
-          {coach.x_handle ? <a href={`https://x.com/${coach.x_handle}`} target="_blank" rel="noopener">@{coach.x_handle}</a> : <i>No public X account</i>}
-        </div>
-      </li>)}</ul>
-    </section>}
+    <SchoolSchedule games={games} now={now} />
+    <SchoolSchedule games={games} now={now} mobile />
+    <CoachingStaff coaches={data.coaches} />
   </aside>;
 }
 
@@ -116,10 +135,10 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
         </section>;
       })}
     </div></section>
+    <CoachingStaff coaches={data.coaches} mobile />
     {articles.length > 0 && <section className="hub-section"><h2>Latest {school.name} articles</h2>
       <div className="hub-card hub-article-list">{articles.map(article => <ArticleRow key={article.id} article={article} />)}</div>
     </section>}
-    <SchoolSchedule games={games} now={now} />
     <EditorialNewsletter />
   </div>;
 }
