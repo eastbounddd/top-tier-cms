@@ -2,12 +2,42 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
+const { createElement } = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const { parseFragment } = require("parse5");
 
 const { outputText } = ts.transpileModule(readFileSync("lib/schoolHub.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 });
 const hub = {};
 new Function("exports", outputText)(hub);
+
+test("shared Record card renders four tiles and keeps rank and standing in the same grid", () => {
+  const { outputText } = ts.transpileModule(readFileSync("components/SchoolRecordCard.tsx", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const component = {};
+  new Function("exports", "require", outputText)(component, name => name === "@/lib/schoolHub" ? hub : require(name));
+  const final = { season: 2026, starts_at: "2026-11-01T23:00Z", school_score: 28, opponent_score: 10 };
+  const football = { ...final, sport: "football", is_conference_game: true };
+  const basketball = { ...final, sport: "basketball", is_conference_game: false };
+  const rankings = [
+    { sport: "football", season: 2026, poll: "CFP", national_rank: 9 },
+    { sport: "basketball", season: 2026, poll: "AP", national_rank: 12 },
+    { sport: "basketball", season: 2026, poll: "Standings", conference_name: "SEC", conference_rank: 4 },
+  ];
+  const render = games => renderToStaticMarkup(createElement(component.SchoolRecordCard, {
+    games, rankings, conference: "SEC", now: Date.parse("2026-12-01T12:00Z"),
+  }));
+  const text = node => node.value ?? node.childNodes.map(text).join("");
+  const grids = parseFragment(render([football, basketball])).childNodes[0].childNodes.filter(node => node.tagName === "dl");
+  assert.equal(grids.length, 1);
+  assert.deepEqual(grids[0].childNodes.map(tile => tile.childNodes.map(text)), [
+    ["Football overall", "1–0 CFP #9"], ["Football SEC", "1–0"],
+    ["Basketball overall", "1–0 AP #12"], ["Basketball SEC", "0–0 4th in SEC"],
+  ]);
+  assert.doesNotMatch(render([football]), /Basketball/);
+});
 
 test("counts Central Time calendar days across a DST change", () => {
   const now = Date.parse("2026-10-31T23:30:00-05:00");

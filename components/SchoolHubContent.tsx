@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EditorialNewsletter, Story } from "@/components/Editorial";
 import { SchoolSchedule, GameSite, type ScheduleGame } from "@/components/SchoolSchedule";
+import { SchoolRecordCard } from "@/components/SchoolRecordCard";
 import { StoryImage } from "@/components/StoryImage";
 import { WriterAvatar } from "@/components/WriterAvatar";
 import type { Article } from "@/components/ArticleCard";
@@ -10,8 +11,8 @@ import { writerPath } from "@/lib/writerPaths";
 import { getSchoolBySlug, type School } from "@/lib/schools";
 import { schoolLogo } from "@/lib/schoolColors";
 import { schoolByName } from "@/lib/editorial";
-import { boardsForSchool, chicagoZone, coachRoles, countdown, currentHubRanking, formatGameDate, formatGameTime, isUpcoming,
-  ordinal, record, seasonGames, sports, type BoardEntry, type Sport } from "@/lib/schoolHub";
+import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming,
+  sports, type BoardEntry } from "@/lib/schoolHub";
 import type { schoolHubData } from "@/lib/schoolHubData";
 
 type HubData = Awaited<ReturnType<typeof schoolHubData>>;
@@ -49,31 +50,10 @@ function CoachingStaff({ coaches, mobile = false }: { coaches: HubData["coaches"
 }
 
 function HubRail({ school, data, games, now }: { school: School; data: HubData; games: ScheduleGame[]; now: number }) {
-  const records = (Object.keys(sports) as Sport[]).flatMap(sport => {
-    const games = seasonGames(data.games, sport, now);
-    if (!games.length) return [];
-    const season = games[0].season;
-    const ranking = currentHubRanking(data.rankings, sport, season);
-    const conferenceRanking = data.rankings.find(row => row.sport === sport && row.season === season && row.poll === "Standings") ?? ranking;
-    const conference = conferenceRanking?.conference_name?.trim() || school.conference || "Conference";
-    const overall = record(games) ?? "0–0";
-    const conferenceRecord = record(games.filter(game => game.is_conference_game ?? game.conference_game)) ?? "0–0";
-    const standing = conferenceRanking?.conference_rank ? `${ordinal(conferenceRanking.conference_rank)} in ${conference}` : undefined;
-    return [{ sport, overall, conference, conferenceRecord, ranking, standing }];
-  });
   const next = data.games.find(game => isUpcoming(game, now));
-  const scheduleOnly = !records.length && !next && !games.length;
+  const scheduleOnly = !games.length;
   return <aside className={`hub-rail${scheduleOnly ? " hub-rail-schedule-only" : ""}`} aria-label={`${school.name} team information`}>
-    {records.length > 0 && <section className="hub-card"><h2>Record</h2>
-      {records.map(({ sport, overall, conference, conferenceRecord, ranking, standing }) => <dl className="hub-records" key={sport}>
-        <div><dt>{sports[sport]} overall</dt>
-          <dd>{overall}{Boolean(ranking?.national_rank) && <span className="hub-rank-pill">{ranking?.poll} #{ranking?.national_rank}</span>}</dd>
-        </div>
-        <div><dt>{sports[sport]} {conference}</dt>
-          <dd>{conferenceRecord}{standing && <small>{standing}</small>}</dd>
-        </div>
-      </dl>)}
-    </section>}
+    <SchoolRecordCard games={games} rankings={data.rankings} conference={school.conference} now={now} />
     {next && <section className="hub-card"><h2>Next game</h2>
       <p className="hub-kicker">{countdown(next.starts_at, now)}</p>
       <h3>{next.site === "away" ? "@ " : "vs "}{next.opponent}</h3>
