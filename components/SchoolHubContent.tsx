@@ -52,26 +52,26 @@ function HubRail({ school, data, games, now }: { school: School; data: HubData; 
   const records = (Object.keys(sports) as Sport[]).flatMap(sport => {
     const games = seasonGames(data.games, sport, now);
     if (!games.length) return [];
-    const ranking = currentHubRanking(data.rankings, sport, games[0].season);
-    const overall = record(games);
-    const conference = school.conference && school.conference !== "Independent" ? school.conference : ranking?.conference_name;
-    const conferenceRecord = conference ? record(games.filter(game => game.conference_game)) : undefined;
-    const standingName = ranking?.conference_name?.trim() || conference;
-    const standing = ranking?.conference_rank && standingName ? `${ordinal(ranking.conference_rank)} in ${standingName}` : undefined;
-    return overall || conferenceRecord || ranking?.national_rank || standing
-      ? [{ sport, overall, conference, conferenceRecord, ranking, standing }] : [];
+    const season = games[0].season;
+    const ranking = currentHubRanking(data.rankings, sport, season);
+    const conferenceRanking = data.rankings.find(row => row.sport === sport && row.season === season && row.poll === "Standings") ?? ranking;
+    const conference = conferenceRanking?.conference_name?.trim() || school.conference || "Conference";
+    const overall = record(games) ?? "0–0";
+    const conferenceRecord = record(games.filter(game => game.is_conference_game ?? game.conference_game)) ?? "0–0";
+    const standing = conferenceRanking?.conference_rank ? `${ordinal(conferenceRanking.conference_rank)} in ${conference}` : undefined;
+    return [{ sport, overall, conference, conferenceRecord, ranking, standing }];
   });
   const next = data.games.find(game => isUpcoming(game, now));
   const scheduleOnly = !records.length && !next && !games.length;
   return <aside className={`hub-rail${scheduleOnly ? " hub-rail-schedule-only" : ""}`} aria-label={`${school.name} team information`}>
     {records.length > 0 && <section className="hub-card"><h2>Record</h2>
       {records.map(({ sport, overall, conference, conferenceRecord, ranking, standing }) => <dl className="hub-records" key={sport}>
-        {(overall || ranking?.national_rank) && <div><dt>{sports[sport]} overall</dt>
-          <dd>{overall}{ranking?.national_rank && <span className="hub-rank-pill">{ranking.poll} #{ranking.national_rank}</span>}</dd>
-        </div>}
-        {conference && (conferenceRecord || standing) && <div><dt>{sports[sport]} {conference}</dt>
+        <div><dt>{sports[sport]} overall</dt>
+          <dd>{overall}{Boolean(ranking?.national_rank) && <span className="hub-rank-pill">{ranking?.poll} #{ranking?.national_rank}</span>}</dd>
+        </div>
+        <div><dt>{sports[sport]} {conference}</dt>
           <dd>{conferenceRecord}{standing && <small>{standing}</small>}</dd>
-        </div>}
+        </div>
       </dl>)}
     </section>}
     {next && <section className="hub-card"><h2>Next game</h2>

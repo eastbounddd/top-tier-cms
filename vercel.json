@@ -1,4 +1,5 @@
 {
+  "crons": [{ "path": "/api/cron/sync-school-hubs", "schedule": "0 11 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

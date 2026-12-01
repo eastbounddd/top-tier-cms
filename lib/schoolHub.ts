@@ -13,7 +13,7 @@ export type Sport = keyof typeof sports;
 export type Game = {
   id: string; sport: Sport; season: number; starts_at: string; opponent: string; opponent_slug: string | null;
   opponent_rank: number | null; opponent_record: string | null; site: typeof gameSites[number]; venue: string | null; tv: string | null;
-  conference_game: boolean; school_score: number | null; opponent_score: number | null;
+  conference_game: boolean; is_conference_game?: boolean; status?: string | null; school_score: number | null; opponent_score: number | null;
 };
 export type Coach = { role: keyof typeof coachRoles; name: string; photo_url: string | null; x_handle: string | null };
 export type HubRanking = {
@@ -33,7 +33,8 @@ const startTime = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, hour
 export const formatGameTime = (date: string) => startTime.format(new Date(date)) + " CT";
 export const formatGameDate = (date: string) => fullDate.format(new Date(date));
 export const isFinal = (game: Game) => game.school_score !== null && game.opponent_score !== null;
-export const isUpcoming = (game: Game, now: number) => !isFinal(game) && Date.parse(game.starts_at) >= now;
+export const isUpcoming = (game: Game, now: number) =>
+  !isFinal(game) && !/CANCEL|POSTPON/i.test(game.status ?? "") && Date.parse(game.starts_at) >= now;
 export function compactSchedule<T extends Game>(games: T[], now: number) {
   const upcoming = games.filter(game => isUpcoming(game, now)).slice(0, 14);
   const remaining = 14 - upcoming.length;
@@ -55,11 +56,13 @@ export function seasonGames(games: Game[], sport: Sport, now: number) {
 }
 export function currentHubRanking(rankings: HubRanking[], sport: Sport, season: number | undefined) {
   // The database supplies rows newest first.
-  const current = rankings.filter(row => row.season === season && row.sport === sport);
+  const current = rankings.filter(row => row.season === season && row.sport === sport && row.poll !== "Standings");
   const latest = current[0];
-  return sport === "football" && latest?.poll.trim().toUpperCase() === "AP"
-    ? current.find(row => row.poll.trim().toUpperCase() === "CFP") ?? latest
-    : latest;
+  const ap = current.find(row => row.poll.trim().toUpperCase() === "AP");
+  const cfp = current.find(row => row.poll.trim().toUpperCase() === "CFP");
+  if (sport === "football" && cfp?.national_rank) return cfp;
+  if (sport === "football" && cfp && !cfp.national_rank && ap) return ap;
+  return latest;
 }
 
 export function ordinal(rank: number) {

@@ -16,8 +16,12 @@ const legacyEspnIds: Readonly<Record<string, number>> = {
   "new-mexico": 167, "north-texas": 249, unlv: 2439,
 };
 
+export function schoolEspnId(school: School) {
+  return school.brand?.espnId ?? legacyEspnIds[school.slug];
+}
+
 export function schoolEspnLogo(school: School) {
-  const id = school.brand?.espnId ?? legacyEspnIds[school.slug];
+  const id = schoolEspnId(school);
   return id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png` : undefined;
 }
 

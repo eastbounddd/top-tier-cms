@@ -60,5 +60,33 @@ test("selects current-season rankings with CFP preference over AP for football",
   assert.equal(hub.currentHubRanking(rows, "football", 2026).national_rank, 8);
   assert.equal(hub.currentHubRanking(rows, "basketball", 2026).national_rank, 15);
   assert.equal(hub.currentHubRanking(rows, "basketball", 2027), undefined);
+  assert.equal(hub.currentHubRanking([rows[0], { ...rows[1], national_rank: null }], "football", 2026).national_rank, 12);
   assert.deepEqual([1, 2, 3, 11, 12, 13, 21].map(hub.ordinal), ["1st", "2nd", "3rd", "11th", "12th", "13th", "21st"]);
+});
+
+test("normalizes ESPN season labels, final scores and authoritative conference flags", () => {
+  const { outputText } = ts.transpileModule(readFileSync("lib/schoolHubEspn.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const espn = {};
+  new Function("exports", "require", outputText)(espn, () => ({
+    schools: [{ slug: "kentucky", name: "Kentucky", id: 96 }],
+    schoolEspnId: school => school.id,
+  }));
+  const event = { id: "401", date: "2027-01-02T01:00:00Z", competitions: [{
+    neutralSite: true, status: { type: { name: "STATUS_FINAL", completed: true } },
+    competitors: [
+      { team: { id: "333" }, homeAway: "home", score: { value: 0 } },
+      { team: { id: "96" }, homeAway: "away", score: "2" },
+    ],
+  }] };
+  const [game] = espn.readSchedule({ events: [event], season: { year: 2027, displayName: "2026-27" } }, "basketball", 333);
+  assert.deepEqual([game.external_id, game.season, game.site, game.school_score, game.opponent_score, game.opponent_slug],
+    ["401", 2026, "neutral", 0, 2, "kentucky"]);
+  assert.equal(game.is_conference_game, null);
+  event.competitions[0].conferenceCompetition = true;
+  assert.equal(espn.readScoreboard({ events: [event] })[0][1].flag, true);
+  assert.equal(espn.scoreboardDay(event.date), "20270101");
+  assert.equal(espn.readPolls({ rankings: [{ name: "College Football Playoff Rankings", season: { year: 2026 },
+    ranks: [{ current: 3, team: { id: "333" } }] }] }, "football")[0].ranks.get("333"), 3);
 });
