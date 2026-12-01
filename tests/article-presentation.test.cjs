@@ -3,12 +3,52 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
-const exportsStub = {};
-const source = ts.transpileModule(readFileSync("lib/articlePresentation.ts", "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-new Function("exports", source)(exportsStub);
+function load(file, resolveImport = require) {
+  const exported = {};
+  const { outputText } = ts.transpileModule(readFileSync("lib/" + file + ".ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  new Function("require", "exports", outputText)(resolveImport, exported);
+  return exported;
+}
+const headingHtml = load("articleHeadingHtml");
+const exportsStub = load("articlePresentation", id => id === "./articleHeadingHtml" ? headingHtml : require(id));
 const { articlePresentation, normalizeArticleText } = exportsStub;
+
+const weis = '<h2 data-pm-slice="1 1 []" style="font-family: Barlow Condensed"><p>Despite arriving in South Bend with an impressive NFL coaching resume, Charlie Weis experienced similar struggles.&nbsp;</p><p data-pm-slice="1 1 []" style="font-family: Aptos; margin: 0">Weis had spent several years working alongside Bill Belichick and Tom Brady in New England...</p><p class="SCXW123 keep" paraid="42" paraeid="777">His tenure had its ups and downs.</p></h2>';
+const realHeading = "<h2>A RULER WITH AN IRON FIST</h2>";
+
+test("unwraps the pasted Weis paragraphs and retains a real short heading", () => {
+  const cleaned = headingHtml.normalizeArticleHeadings(weis + realHeading, "paste");
+  const body = require("parse5").parseFragment(cleaned);
+  assert.deepEqual(body.childNodes.map(node => node.tagName), ["p", "p", "p", "h2"]);
+  assert.equal(body.childNodes[1].attrs.find(attr => attr.name === "style").value, "margin: 0");
+  assert.equal(body.childNodes[2].attrs.find(attr => attr.name === "class").value, "keep");
+  assert.doesNotMatch(cleaned, /data-pm-slice|Aptos|Barlow|SCXW|paraid|paraeid/);
+  assert.ok(cleaned.endsWith(realHeading));
+  assert.deepEqual(headingHtml.articleHeadingIssues(weis), { long: true, wrapped: true, outnumber: false });
+});
+
+test("repairs legacy wrappers and long headings before public article formatting", () => {
+  const longText = "The coaches spent years working together and discussing how the offense should develop in the offseason. ".repeat(2).trim();
+  const html = weis + "<h3><strong>" + longText + "</strong></h3>" + realHeading;
+  const body = articlePresentation(html).body;
+  assert.match(body, /<p><strong>The coaches/);
+  assert.doesNotMatch(body, /<p[^>]*>\s*<p|data-pm-slice|Barlow|<h3/);
+  assert.ok(body.endsWith(realHeading));
+});
+
+test("uses distinct character limits and warns without changing editor markup", () => {
+  const medium = "<h1>" + "word ".repeat(26).trim() + "</h1>";
+  assert.equal(headingHtml.normalizeArticleHeadings(medium), medium);
+  assert.match(headingHtml.normalizeArticleHeadings(medium, "paste"), /^<p>/);
+  assert.deepEqual(headingHtml.articleHeadingIssues(medium + realHeading + "<p>Body</p>"), {
+    long: true, wrapped: false, outnumber: true,
+  });
+  const inline = "<h2><span title='looks like <p>'>Short text</span></h2>";
+  assert.equal(headingHtml.normalizeArticleHeadings(inline), inline);
+  assert.equal(headingHtml.normalizeArticleHeadings("<h3><ul><li>Item</li></ul></h3>"), "<ul><li>Item</li></ul>");
+});
 
 test("removes CMS foreground overrides while retaining lists, links and layout styles", () => {
   const html = `<ul style="color:white!important; padding: 8px"><li class="text-white" style='COLOR:#fff; -webkit-text-fill-color:#fafafa !important'><strong>Teams</strong> <a href="/schools/lsu" title="Keep color='red'">LSU</a></li></ul><font color="#fff">Legacy text</font>`;

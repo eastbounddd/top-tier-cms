@@ -1,3 +1,5 @@
+import { normalizeArticleHeadings } from "./articleHeadingHtml";
+
 const headings = /<h([23])\b([^>]*)>([\s\S]*?)<\/h\1>/gi;
 
 export function normalizeArticleText(html: string) {
@@ -96,7 +98,7 @@ function fallbackTakeaways(html: string, excerpt?: string | null) {
 }
 
 export function articlePresentation(html: string, excerpt?: string | null, authored: string[] = []) {
-  const extracted = extractTakeawayList(html);
+  const extracted = extractTakeawayList(normalizeArticleHeadings(html));
   html = extracted.body;
   const matches = [...html.matchAll(headings)];
   const ranked = matches.flatMap(match => {

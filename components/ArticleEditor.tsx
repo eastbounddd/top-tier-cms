@@ -5,6 +5,7 @@ import { articleSlugFromTitle, isArticleSlug } from "@/lib/articlePaths";
 import {
   ChangeEvent,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -23,6 +24,7 @@ import { savedStoryLabels, storyLabels, type StoryLabel } from "@/lib/storyLabel
 import { articleSponsorship } from "@/lib/articleSponsorship";
 import { KeyTakeaways } from "@/components/KeyTakeaways";
 import { articlePresentation, authoredTakeaways, takeawayMax, takeawayMin, takeawaySoftLimit } from "@/lib/articlePresentation";
+import { articleHeadingIssues, normalizeArticleHeadings } from "@/lib/articleHeadingHtml";
 import { PreferredSource } from "@/components/PreferredSource";
 
 const templates = {
@@ -58,6 +60,7 @@ const createEditorXPreview = (url: string) => {
 };
 
 const articleUnavailable = "Article not found or you don't have permission to save it.";
+const headingWarning = "Check your headings. Body text formatted as a heading can look like a title on the live article. Use Paragraph for body text. You can still save or publish.";
 
 export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWriterId, displayName }: {
   initialId: string | null; userId: string; editorRole: boolean; publishOwn: boolean; ownWriterId: string | null; displayName: string;
@@ -526,13 +529,54 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
         const safeUrl = escapeHtml(safeArticleUrl(pastedText));
         if (!safeUrl) return;
         insertHtmlAtCursor(`<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>`);
+        return;
       }
+      const pastedHtml = event.clipboardData.getData("text/html");
+      if (!pastedHtml) return;
+      const cleaned = normalizeArticleHeadings(pastedHtml, "paste");
+      if (cleaned === pastedHtml) return;
+      event.preventDefault();
+      const fragment = document.createElement("template");
+      fragment.innerHTML = cleaned;
+      fragment.content.querySelectorAll("script,style,iframe,object,embed,base,meta,link").forEach(node => node.remove());
+      fragment.content.querySelectorAll("*").forEach(node => {
+        for (const { name, value } of Array.from(node.attributes)) {
+          if (/^on/i.test(name) || name === "srcdoc" || (/^(?:href|src|xlink:href)$/i.test(name) &&
+            /^javascript:/i.test(value.replace(/[\x00-\x20]/g, "")))) node.removeAttribute(name);
+        }
+      });
+      document.execCommand("insertHTML", false, fragment.innerHTML);
+      rememberEditorSelection();
       return;
     }
 
     event.preventDefault();
     insertHtmlAtCursor(`${createEditorXPreview(pastedText)}<p><br></p>`);
     setMessage("X post preview added. The original URL will be saved with the article.");
+  };
+
+  const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+    const selection = window.getSelection();
+    if (!selection?.isCollapsed || !selection.rangeCount) return;
+    const caret = selection.getRangeAt(0);
+    const node = caret.startContainer;
+    const heading = (node instanceof Element ? node : node.parentElement)?.closest("h1,h2,h3");
+    if (locked || !heading || !editor.current?.contains(heading) || heading.closest("[contenteditable=false]")) return;
+    const remainder = caret.cloneRange();
+    remainder.setEnd(heading, heading.childNodes.length);
+    const tail = remainder.cloneContents();
+    if (tail.textContent?.trim() || tail.querySelector("img,video,iframe,svg")) return;
+    event.preventDefault();
+    const paragraph = document.createElement("p");
+    paragraph.append(document.createElement("br"));
+    heading.after(paragraph);
+    caret.setStart(paragraph, 0);
+    caret.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(caret);
+    rememberEditorSelection();
+    onEditorInput();
   };
 
   const insertMedia = async (file?: File) => {
@@ -691,6 +735,8 @@ const deleteArticle = async () => {
     }
 
     try {
+      const bodyHtml = serializeEditorHtml();
+      setEditorHtml(bodyHtml);
       const payload = {
         title: form.title,
         slug: articleSlug,
@@ -703,9 +749,7 @@ const deleteArticle = async () => {
         status,
         writer_profile_id: writerId || null,
         body: {
-          html: serializeEditorHtml()
-            .replace(/<h1\b[^>]*>/gi, "")
-            .replace(/<\/h1>/gi, ""),
+          html: bodyHtml.replace(/<(\/?)(h1)(?=[\s>])/gi, "<$1h2"),
           ...metadata,
           partner_name: metadata.partner_name.trim(),
           keyTakeaways: metadata.keyTakeaways.map(text => text.trim()).filter(Boolean),
@@ -788,6 +832,8 @@ const deleteArticle = async () => {
     </select>
   </label>;
   const previewImage = coverPreview || form.cover_image_url;
+  const headingIssues = useMemo(() => articleHeadingIssues(editorHtml), [editorHtml]);
+  const warnAboutHeadings = Object.values(headingIssues).some(Boolean);
   const { body: previewBody, takeaways } = articlePresentation(editorHtml, form.excerpt, metadata.keyTakeaways.map(text => text.trim()).filter(Boolean));
   const locked = Boolean(initialId && initialId !== loadedArticleId) ||
     (!editorRole && (form.status === "scheduled" || (form.status === "published" && !publishOwn)));
@@ -851,6 +897,7 @@ const deleteArticle = async () => {
             H2
           </button>
           <button type="button" onClick={() => command("formatBlock", "h3")}>H3</button>
+          <button type="button" onClick={() => command("formatBlock", "p")}>Paragraph</button>
           <button type="button" onClick={() => command("formatBlock", "blockquote")}>Pull Quote</button>
           <button type="button" onClick={() => command("insertUnorderedList")}>
             • List
@@ -949,6 +996,7 @@ const deleteArticle = async () => {
           data-placeholder="Write your story here…"
           onInput={onEditorInput}
           onPaste={handleEditorPaste}
+          onKeyDown={handleEditorKeyDown}
         />
 
         <label>Preview Description
@@ -1016,6 +1064,7 @@ const deleteArticle = async () => {
         </>}
         {uploading && <p className="editor-uploading">{uploading}</p>}
         {message && <p className="editor-message" role="status">{message}</p>}
+        {warnAboutHeadings && <p className="editor-message" role="status">{headingWarning}</p>}
         <div className="editor-actions">
           <details className="cms-seo"><summary>SEO &amp; Discover · {checks.filter(([pass]) => pass).length}/5</summary>
             <ul>{checks.map(([pass, label]) => <li key={label} className={pass ? "cms-good" : "cms-warning"}>{pass ? "✓" : "●"} {label}</li>)}</ul>
@@ -1035,6 +1084,7 @@ const deleteArticle = async () => {
           if (publishDialog.current?.returnValue === "publish") void save("published");
         }}>
           <p id="publish-confirmation">Publish this article live on toptierstate.net now?</p>
+          {warnAboutHeadings && <p>{headingWarning}</p>}
           <form method="dialog" className="editor-actions">
             <button type="submit" value="cancel" className="outline-button" autoFocus>Cancel</button>
             <button type="submit" value="publish" className="red-button">Publish</button>
