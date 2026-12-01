@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { authoredTakeaways, takeawayMax, takeawayMin } from "@/lib/articlePresentation";
 import { isStoryLabel, type StoryLabel } from "@/lib/storyLabels";
 import { canPublish, canPublishOwnArticle, chicagoDate } from "@/lib/articleWorkflow";
@@ -33,17 +32,36 @@ function revalidatePublication(...categories: (string | undefined)[]) {
   }
 }
 
+function saveFailure(id: string | null, operation: string, error: unknown) {
+  console.error("[article-save]", { articleId: id, operation, error });
+  const details = error as { message?: unknown; code?: unknown } | null;
+  return {
+    error: typeof details?.message === "string" && details.message ? details.message : "Could not complete the article save.",
+    code: typeof details?.code === "string" ? details.code : undefined,
+  };
+}
+
 export async function saveArticle(id: string | null, fields: ArticleFields, updatedAt: string | null) {
+  try {
+    return await persistArticle(id, fields, updatedAt);
+  } catch (error) {
+    return saveFailure(id, "save", error);
+  }
+}
+
+async function persistArticle(id: string | null, fields: ArticleFields, updatedAt: string | null) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) return saveFailure(id, "authenticate", authError);
   if (!user) return { error: "Your login session expired. Please sign in again." };
 
   const articles = supabase.from("articles");
-  const [{ data: profile }, existing] = await Promise.all([
+  const [{ data: profile, error: profileError }, existing] = await Promise.all([
     supabase.from("profiles").select("role,display_name").eq("id", user.id).maybeSingle(),
-    id ? articles.select("id,author_id,status,category,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
+    id ? articles.select("id,author_id,status,category,published_at,body,updated_at,writer_profile_id").eq("id", id).maybeSingle() : null,
   ]);
-  if (existing?.error) return { error: existing.error.message };
+  if (profileError) return saveFailure(id, "load account profile", profileError);
+  if (existing?.error) return saveFailure(id, "load article", existing.error);
   if (id && (!existing?.data || (!canPublish(profile?.role) && existing.data.author_id !== user.id))) {
     return { error: "Article not found or you don't have permission to save it." };
   }
@@ -64,6 +82,12 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
       typeof fields.body?.html !== "string" || !fields.body.author_name?.trim()) return { error: "Add a headline, URL slug and byline." };
   if (!isArticleSlug(fields.slug)) return { error: "Use a URL slug of at least 3 characters with lowercase letters, numbers or hyphens." };
   const previous = existing?.data;
+  if (!canPublish(profile?.role) && fields.writer_profile_id && fields.writer_profile_id !== previous?.writer_profile_id) {
+    const { data: assignment, error } = await supabase.from("writer_account_profiles").select("writer_profile_id")
+      .eq("account_id", user.id).maybeSingle();
+    if (error) return saveFailure(id, "load writer assignment", error);
+    if (assignment?.writer_profile_id !== fields.writer_profile_id) return { error: "Writers can only assign their own writer profile." };
+  }
   const newTakeaways = fields.body.keyTakeaways;
   if (newTakeaways !== undefined) {
     if (!Array.isArray(newTakeaways) || newTakeaways.some(value => typeof value !== "string" || !value.trim()) ||
@@ -104,19 +128,21 @@ export async function saveArticle(id: string | null, fields: ArticleFields, upda
     ...(publishedAt ? { published_at: publishedAt } : {}),
   };
 
-  const columns = [...Object.keys(payload), ...(!id ? ["author_id"] : [])].join(",");
-  const { error: schemaError } = await articles.select(columns).limit(0);
-  if (schemaError) return { error: schemaError.message };
-
   const { data, error } = id
     ? await (updatedAt ? articles.update(payload).eq("id", id).eq("updated_at", updatedAt) : articles.update(payload).eq("id", id).is("updated_at", null)).select("id,updated_at").maybeSingle()
     : await articles.insert({ ...payload, author_id: user.id }).select("id,updated_at").single();
-  if (error || !data) return { error: error?.message || "The article changed or you no longer have permission to save it." };
+  if (error) return saveFailure(id, id ? "update" : "insert", error);
+  if (!data) return { error: "The article changed or you no longer have permission to save it." };
+  let warning: string | undefined;
   if (previous?.status === "published" || previous?.status === "scheduled" || ["published", "scheduled"].includes(fields.status)) {
-    revalidatePublication(previous?.category, fields.category);
+    try {
+      revalidatePublication(previous?.category, fields.category);
+    } catch (error) {
+      console.error("[article-save]", { articleId: data.id, operation: "revalidate", error });
+      warning = "Article saved. The public pages may take a moment to refresh.";
+    }
   }
-  if (fields.status !== "draft") redirect("/dashboard");
-  return { error: null, id: data.id, updatedAt: data.updated_at };
+  return { error: null, id: data.id, updatedAt: data.updated_at, warning };
 }
 
 export async function publishReviewedArticle(id: string) {

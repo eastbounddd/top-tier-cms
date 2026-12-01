@@ -59,8 +59,8 @@ const createEditorXPreview = (url: string) => {
 
 const articleUnavailable = "Article not found or you don't have permission to save it.";
 
-export function ArticleEditor({ initialId, userId, editorRole, publishOwn, displayName }: {
-  initialId: string | null; userId: string; editorRole: boolean; publishOwn: boolean; displayName: string;
+export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWriterId, displayName }: {
+  initialId: string | null; userId: string; editorRole: boolean; publishOwn: boolean; ownWriterId: string | null; displayName: string;
 }) {
   const id = useRef(initialId);
   const hydratedId = useRef<string | null>(null);
@@ -722,7 +722,11 @@ const deleteArticle = async () => {
       setMessage("");
 
       const result = await saveArticle(id.current, payload, updatedAt.current);
-      if (result.error) throw new Error(result.error);
+      if (result.error !== null) {
+        const code = "code" in result && result.code ? ` [${result.code}]` : "";
+        setMessage(`Could not save article: ${result.error}${code}`);
+        return;
+      }
       updatedAt.current = result.updatedAt ?? null;
       lastSave.current = snapshot;
       savedChanges.current = revision;
@@ -734,6 +738,8 @@ const deleteArticle = async () => {
       }
       setForm(current => ({ ...current, status, slug: current.slug || (changes.current === revision ? articleSlug : "") }));
       setSavedAt(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date()));
+      if (result.warning) setMessage(result.warning);
+      else if (status !== "draft") router.push("/dashboard");
     } catch (error) {
       setMessage(`Could not save article: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -958,7 +964,8 @@ const deleteArticle = async () => {
             setWriterId(e.target.value);
             if (writer) setAuthorName(writer.name);
           }}><option value="">No profile (byline shown as plain text)</option>
-            {writers.map(writer => <option key={writer.id} value={writer.id}>{writer.name}</option>)}
+            {writers.filter(writer => editorRole || writer.id === ownWriterId || writer.id === writerId)
+              .map(writer => <option key={writer.id} value={writer.id}>{writer.name}</option>)}
           </select></label>
           {selectSchool("Primary School", form.school, school => setForm(f => ({ ...f, school })))}
           {selectSchool("Secondary School", metadata.secondary_school, school => setMeta("secondary_school", school))}
