@@ -127,6 +127,6 @@ export function schoolLogo(slug: string) {
 }
 
 export function schoolXAvatar(slug: string) {
-  const path = `/images/school-x/${slug}.webp`;
-  return existsSync(join(process.cwd(), "public", path)) ? path : undefined;
+  return [`/images/x-avatars/${slug}.jpg`, `/images/school-x/${slug}.webp`]
+    .find(path => existsSync(join(process.cwd(), "public", path)));
 }
