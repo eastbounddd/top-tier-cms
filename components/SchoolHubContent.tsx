@@ -2,6 +2,8 @@ import Link from "next/link";
 import { EditorialNewsletter, Story } from "@/components/Editorial";
 import { SchoolSchedule, GameSite, type ScheduleGame } from "@/components/SchoolSchedule";
 import { SchoolRecordCard } from "@/components/SchoolRecordCard";
+import { SchoolBoardHeadshot } from "@/components/SchoolBoardHeadshot";
+import { SchoolBoardList } from "@/components/SchoolBoardList";
 import { StoryImage } from "@/components/StoryImage";
 import { WriterAvatar } from "@/components/WriterAvatar";
 import type { Article } from "@/components/ArticleCard";
@@ -66,12 +68,22 @@ function HubRail({ school, data, games, now }: { school: School; data: HubData; 
   </aside>;
 }
 
-function Player({ entry }: { entry: BoardEntry }) {
+function Player({ entry, showClass = false }: { entry: BoardEntry; showClass?: boolean }) {
+  const { stars } = entry;
   return <article className="hub-player">
-    <p className="hub-kicker">{[entry.position, entry.status].filter(Boolean).join(" · ")}</p>
-    <h3>{entry.player_name}</h3>
-    {entry.stars && <p className="hub-meta">{entry.stars}-star</p>}
-    {entry.detail && <p className="hub-meta">{entry.detail}</p>}
+    <SchoolBoardHeadshot name={entry.player_name} source={entry.headshot_url} />
+    <div className="hub-player-copy">
+      <p className="hub-kicker">{[entry.position, entry.status].filter(Boolean).join(" · ")}</p>
+      <h3>{entry.player_name}</h3>
+      {stars != null && <div className="hub-player-stars" role="img" aria-label={`${stars} out of 5 stars`}>
+        {Array.from({ length: 5 }, (_, index) => <svg key={index} viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"
+          fill={index < stars ? "#F5B700" : "#D1D5DB"}>
+          <path d="m12 2 3.1 6.3 7 .9-5.1 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-4.9 7-.9L12 2z" />
+        </svg>)}
+      </div>}
+      {entry.detail && <p className="hub-meta">{entry.detail}</p>}
+      {showClass && <small>{entry.class_year} class</small>}
+    </div>
   </article>;
 }
 
@@ -109,8 +121,12 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
     <section className="hub-section" id="hub-boards"><h2>Boards</h2><div className="hub-boards">
       {Object.entries(boardsForSchool).map(([key, board]) => {
         const entries = data.entries.filter(entry => entry.board === key);
+        const count = `${entries.length} ${entries.length === 1 ? "player" : "players"}`;
         return <section className="hub-card" key={key}><h3>{board.title}</h3>
-          {entries.length ? <ul>{entries.map(entry => <li key={entry.id}><Player entry={entry} /><small>{entry.class_year} class</small></li>)}</ul> :
+          <p className="hub-meta hub-board-count">{count}</p>
+          {entries.length ? <SchoolBoardList label={`${board.title}, ${count}`} count={entries.length}>
+            {entries.map(entry => <li key={entry.id}><Player entry={entry} showClass /></li>)}
+          </SchoolBoardList> :
             <p className="hub-meta">{board.empty}</p>}
         </section>;
       })}

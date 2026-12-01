@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { publicStorageHost } from "./lib/publicStorageHost";
+
+const storageHost = publicStorageHost();
 
 const nextConfig: NextConfig = {
   trailingSlash: false,
@@ -22,7 +25,7 @@ const nextConfig: NextConfig = {
     deviceSizes: [390, 640, 768, 960, 1200, 1600, 1920],
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      { protocol: "https", hostname: "**.supabase.co" },
+      ...(storageHost ? [{ protocol: "https" as const, hostname: storageHost }] : []),
       { protocol: "https", hostname: "encrypted-tbn0.gstatic.com", pathname: "/images" },
       { protocol: "https", hostname: "images.openai.com", pathname: "/static-rsc-4/**" },
       { protocol: "https", hostname: "a.espncdn.com" },

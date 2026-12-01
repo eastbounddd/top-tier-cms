@@ -24,6 +24,7 @@ export type ExternalStory = { slot: number; source: string; headline: string; ur
 export type BoardEntry = {
   id: string; board: keyof typeof boardsForSchool; class_year: number; announced_on: string;
   player_name: string; position: string | null; status: string; stars: number | null; detail: string | null;
+  headshot_url?: string | null;
 };
 export const chicagoZone = "America/Chicago";
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: chicagoZone, year: "numeric", month: "2-digit", day: "2-digit" });

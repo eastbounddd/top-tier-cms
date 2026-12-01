@@ -87,6 +87,7 @@ export async function saveSchoolHubEntry(slug: string, kind: Kind, form: FormDat
       values = { board, status: choice("status", boardsForSchool[board].statuses),
         class_year: number("class_year", 1900, 2200) ?? fail("Enter a class year."),
         announced_on: announced, player_name: required("player_name"), position: text("position") || null,
+        headshot_url: url("headshot_url"),
         stars: number("stars", 1, 5), detail: text("detail", 240) || null };
     }
     response = id ? await table.update({ ...values, is_public }).eq("id", id).eq("school_slug", slug).select("id").maybeSingle() :

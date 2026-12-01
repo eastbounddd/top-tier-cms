@@ -32,6 +32,16 @@
 .hub-coaches li{display:flex;align-items:center;gap:10px;padding:8px 0}
 .hub-coaches a,.hub-coaches i{display:block;font-size:13px}
 .hub-boards li{padding:10px 0}
+.hub-player{display:flex;align-items:flex-start;gap:10px}
+.hub-player-headshot{width:56px;height:56px;box-sizing:border-box;flex:0 0 56px;border:1px solid #e5e7eb;border-radius:50%;object-fit:cover}
+.hub-player-initials{display:grid;place-items:center;background:#e5e7eb;color:#374151;font-weight:700}
+.hub-player-copy{min-width:0;overflow-wrap:anywhere}
+.hub-player-stars{display:flex;gap:2px;margin-top:5px}
+.hub-content .hub-board-count{margin-bottom:4px}
+.hub-board-list-frame{position:relative}
+.hub-board-list:focus-visible{outline:2px solid var(--hub-accent-ink);outline-offset:2px}
+.hub-board-scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#d1d5db transparent;padding-inline-end:4px}
+.hub-board-list-frame[data-more-below=true]::after{content:"";position:absolute;inset:auto 10px 0 0;height:14px;background:linear-gradient(to top,white,transparent);pointer-events:none}
 .hub-sport-toggle{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid #e5e7eb;padding:4px;border-radius:9px}
 .hub-sport-toggle button{padding:7px 10px;border:0;border-radius:5px;background:none;color:#18181b;font-weight:600;cursor:pointer}
 .hub-sport-toggle button[aria-pressed=true],.hub-game-home{background:var(--school-primary);color:var(--hub-primary-ink)}

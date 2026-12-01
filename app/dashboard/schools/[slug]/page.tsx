@@ -58,6 +58,7 @@ function BoardForm({ action, board, entry }: { action: FormAction; board: keyof 
     <input type="hidden" name="board" value={board} />
     {entry && <input type="hidden" name="id" value={entry.id} />}
     <Input name="player_name" label="Player name" value={entry?.player_name} required />
+    <Input name="headshot_url" label="Headshot URL" value={entry?.headshot_url} type="url" />
     <Input name="class_year" label="Class year" value={entry?.class_year} type="number" min={1900} max={2200} required />
     <Input name="announced_on" label="Announcement date" value={entry?.announced_on} type="date" required />
     <Select name="status" label="Status" value={entry?.status} options={boardsForSchool[board].statuses.map(value => [value, value])} />
