@@ -43,6 +43,43 @@ test("the transfers board displays only the current cycle and credits populated 
   assert.doesNotMatch(empty, /On3\.com\/Rivals|<ul>/);
 });
 
+test("Next game shows a mapped opponent logo without wrapping the no-logo heading", () => {
+  const { outputText } = ts.transpileModule(readFileSync("components/SchoolHubContent.tsx", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const component = {};
+  const georgia = { slug: "georgia", name: "Georgia" };
+  const placeholder = new Proxy({}, { get: () => () => null });
+  const stubs = {
+    "@/lib/schoolHub": hub,
+    "@/lib/schools": { getSchoolBySlug: slug => slug === georgia.slug ? georgia : undefined },
+    "@/lib/editorial": { schoolByName: name => name === georgia.name ? georgia : undefined },
+    "@/lib/schoolColors": { schoolLogo: slug => slug === georgia.slug ? "/images/schools/georgia.webp" : undefined },
+    "@/components/SchoolLogoImage": { SchoolLogoImage: ({ src, alt, width, height }) =>
+      createElement("img", { src, alt, width, height }) },
+  };
+  new Function("exports", "require", outputText)(component, name => stubs[name] ?? (name.startsWith("@/") ? placeholder : require(name)));
+  const nextGame = (opponent, opponent_slug = null) => {
+    const game = { opponent, opponent_slug, sport: "football", site: "home", starts_at: "2026-09-05T19:00:00Z",
+      school_score: null, opponent_score: null };
+    const html = renderToStaticMarkup(createElement(component.SchoolHubContent, {
+      school: { slug: "alabama", name: "Alabama", conference: "SEC" },
+      data: { games: [game], entries: [], links: [], coaches: [], rankings: [] },
+      articles: [], now: Date.parse("2026-09-04T12:00:00Z"),
+    }));
+    const section = html.match(/<section class="hub-card"><h2>Next game<\/h2>(.*?)<\/section>/)?.[1];
+    assert.ok(section);
+    return section;
+  };
+  for (const slug of [georgia.slug, null]) {
+    assert.match(nextGame("Georgia", slug),
+      /<div class="hub-next-matchup"><img (?=[^>]*alt="Georgia logo")(?=[^>]*width="48")(?=[^>]*height="48")(?=[^>]*src="\/images\/schools\/georgia\.webp")[^>]*\/><h3>vs Georgia<\/h3><\/div>/);
+  }
+  const noLogo = nextGame("Eastern Kentucky");
+  assert.match(noLogo, /<\/p><h3>vs Eastern Kentucky<\/h3><p class="hub-meta">/);
+  assert.doesNotMatch(noLogo, /<img|hub-next-matchup/);
+});
+
 test("shared Record card renders four tiles and keeps rank and standing in the same grid", () => {
   const { outputText } = ts.transpileModule(readFileSync("components/SchoolRecordCard.tsx", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

@@ -4,6 +4,7 @@ import { SchoolSchedule, GameSite, type ScheduleGame } from "@/components/School
 import { SchoolRecordCard } from "@/components/SchoolRecordCard";
 import { SchoolBoardHeadshot } from "@/components/SchoolBoardHeadshot";
 import { SchoolBoardList } from "@/components/SchoolBoardList";
+import { SchoolLogoImage } from "@/components/SchoolLogoImage";
 import { StoryImage } from "@/components/StoryImage";
 import { WriterAvatar } from "@/components/WriterAvatar";
 import type { Article } from "@/components/ArticleCard";
@@ -52,13 +53,17 @@ function CoachingStaff({ coaches, mobile = false }: { coaches: HubData["coaches"
 }
 
 function HubRail({ school, data, games, now }: { school: School; data: HubData; games: ScheduleGame[]; now: number }) {
-  const next = data.games.find(game => isUpcoming(game, now));
+  const next = games.find(game => isUpcoming(game, now));
+  const opponentHeading = next && <h3>{next.site === "away" ? "@ " : "vs "}{next.opponent}</h3>;
   const scheduleOnly = !games.length && !school.xHandle;
   return <aside className={`hub-rail${scheduleOnly ? " hub-rail-schedule-only" : ""}`} aria-label={`${school.name} team information`}>
     <SchoolRecordCard games={games} rankings={data.rankings} conference={school.conference} now={now} />
     {next && <section className="hub-card"><h2>Next game</h2>
       <p className="hub-kicker">{countdown(next.starts_at, now)}</p>
-      <h3>{next.site === "away" ? "@ " : "vs "}{next.opponent}</h3>
+      {next.opponentLogo ? <div className="hub-next-matchup">
+        <SchoolLogoImage src={next.opponentLogo} darkSrc={next.opponentDarkLogo} alt={`${next.opponent} logo`} width={48} height={48} />
+        {opponentHeading}
+      </div> : opponentHeading}
       <p className="hub-meta">{[sports[next.sport], formatGameDate(next.starts_at), formatGameTime(next.starts_at), next.tv].filter(Boolean).join(" · ")}</p>
       <p className="hub-meta">{next.venue && <>{next.venue} · </>}<GameSite site={next.site} /></p>
     </section>}

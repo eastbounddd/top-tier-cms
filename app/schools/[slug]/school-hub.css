@@ -55,6 +55,9 @@
 .hub-matchup{display:flex;align-items:center;gap:7px}
 .hub-matchup img{object-fit:contain;flex:none}
 .hub-matchup a{font-weight:700;color:var(--hub-accent-ink)}
+.hub-next-matchup{display:flex;align-items:center;gap:10px}
+.hub-next-matchup img{object-fit:contain;flex:none}
+.hub-next-matchup h3{min-width:0;overflow-wrap:anywhere}
 .hub-game-site{display:inline-block;padding:3px 6px;border-radius:4px;font-size:10px;font-weight:800;text-transform:uppercase}
 .hub-game-away{background:#111;color:white}
 .hub-game-neutral{background:var(--surface-raised);color:var(--text)}
