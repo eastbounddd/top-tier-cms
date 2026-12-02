@@ -11,7 +11,7 @@ import { articlePath } from "@/lib/articlePaths";
 import { articleCoverAlt } from "@/lib/articleCoverAlt";
 import { writerPath } from "@/lib/writerPaths";
 import { getSchoolBySlug, type School } from "@/lib/schools";
-import { schoolLogo } from "@/lib/schoolColors";
+import { schoolDarkLogo, schoolLogo } from "@/lib/schoolColors";
 import { schoolByName } from "@/lib/editorial";
 import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming, TRANSFERS_CLASS_YEAR,
   sports, type BoardEntry } from "@/lib/schoolHub";
@@ -102,7 +102,12 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
   const commits = recruiting.filter(entry => entry.class_year === latestClass).slice(0, 4);
   const games = data.games.map(game => {
     const opponent = (game.opponent_slug && getSchoolBySlug(game.opponent_slug)) || schoolByName(game.opponent);
-    return { ...game, opponent_slug: opponent ? opponent.slug : null, opponentLogo: opponent ? schoolLogo(opponent.slug) : undefined };
+    return {
+      ...game,
+      opponent_slug: opponent ? opponent.slug : null,
+      opponentLogo: opponent && schoolLogo(opponent.slug),
+      opponentDarkLogo: opponent && schoolDarkLogo(opponent.slug),
+    };
   });
   return <div className="hub-content">
     <div className="hub-top">

@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
+import { SchoolLogoImage } from "@/components/SchoolLogoImage";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { chicagoZone, compactSchedule, formatGameTime, result, sports, type Game, type Sport } from "@/lib/schoolHub";
 
-export type ScheduleGame = Game & { opponentLogo?: string };
+export type ScheduleGame = Game & { opponentLogo?: string; opponentDarkLogo?: string };
 const shortDate = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, month: "short", day: "numeric" });
 
 export function GameSite({ site }: { site: Game["site"] }) {
@@ -17,7 +17,7 @@ function Matchup({ game }: { game: ScheduleGame }) {
     {game.site === "neutral" && " (N)"}
     {game.opponent_slug && <span aria-hidden="true"> →</span>}</>;
   return <div className="hub-matchup">
-    {game.opponentLogo && <Image src={game.opponentLogo} alt={`${game.opponent} logo`} width={22} height={22} />}
+    {game.opponentLogo && <SchoolLogoImage src={game.opponentLogo} darkSrc={game.opponentDarkLogo} alt={`${game.opponent} logo`} width={22} height={22} />}
     <div>{game.opponent_slug ? <Link href={`/schools/${game.opponent_slug}`}>{label}</Link> : <strong>{label}</strong>}
     </div>
   </div>;
