@@ -135,7 +135,8 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
         <p className="hub-card hub-empty">No commits posted yet</p>}
     </section>
     <section className="hub-section" id="hub-boards"><h2>Boards</h2><div className="hub-boards">
-      {Object.entries(boardsForSchool).map(([key, board]) => {
+      {(["recruiting", "transfers"] as const).map(key => {
+        const board = boardsForSchool[key];
         const transfers = key === "transfers";
         const entries = data.entries.filter(entry => entry.board === key &&
           (!transfers || entry.class_year === TRANSFERS_CLASS_YEAR));

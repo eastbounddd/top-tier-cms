@@ -79,11 +79,11 @@
   .hub-secondary,.hub-commits{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:768px){
-  .hub-boards{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hub-commits{grid-template-columns:repeat(4,minmax(0,1fr))}
   .hub-week:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:1024px){
+  .hub-boards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hub-schedule-desktop,.hub-coaching-desktop{display:block}
   .hub-schedule-mobile,.hub-coaching-mobile{display:none}
   .hub-rail-schedule-only,.hub-top:not(:has(>section)):has(>.hub-rail-schedule-only){display:grid}
