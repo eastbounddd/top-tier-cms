@@ -53,7 +53,8 @@ html[data-theme="dark"] {
   --line: #444a55;
   --input-border: #858c99;
   --input-bg: #111318;
-  --link: var(--tt-red);
+  --link: #F2EDE4;
+  --link-hover: #FFFFFF;
   --focus: #ffa4af;
   --selected-bg: #e5e7eb;
   --selected-text: #18181b;
@@ -77,7 +78,14 @@ html[data-theme="dark"] .home-secondary .newsroom-card-footer a {
   color: var(--link);
 }
 
-html[data-theme="dark"] :is(.editorial-heading, .newsroom-card-footer) a:is(:hover, :focus-visible) {
+html[data-theme="dark"] :is(
+  .editorial-heading a,
+  .newsroom-card-footer a,
+  .recruiting-section-heading a,
+  .writer-link,
+  .read-story
+):is(:hover, :focus-visible) {
+  color: var(--link-hover);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
