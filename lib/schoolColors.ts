@@ -128,14 +128,6 @@ export function schoolLogo(slug: string) {
     .find(path => existsSync(join(process.cwd(), "public", path)));
 }
 
-const schoolsWithDarkLogos = new Set([
-  "cal", "kansas-state", "ohio-state", "penn-state", "tcu", "unlv", "utah-state", "west-virginia",
-]);
-
-export function schoolDarkLogo(slug: string) {
-  return schoolsWithDarkLogos.has(slug) ? `/images/schools/${slug}-dark.webp` : undefined;
-}
-
 export function schoolXAvatar(slug: string) {
   return [`/images/x-avatars/${slug}.jpg`, `/images/school-x/${slug}.webp`]
     .find(path => existsSync(join(process.cwd(), "public", path)));

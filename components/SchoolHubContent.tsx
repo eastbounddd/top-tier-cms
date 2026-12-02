@@ -11,7 +11,7 @@ import { articlePath } from "@/lib/articlePaths";
 import { articleCoverAlt } from "@/lib/articleCoverAlt";
 import { writerPath } from "@/lib/writerPaths";
 import { getSchoolBySlug, type School } from "@/lib/schools";
-import { schoolDarkLogo, schoolLogo } from "@/lib/schoolColors";
+import { schoolLogo } from "@/lib/schoolColors";
 import { schoolByName } from "@/lib/editorial";
 import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming, TRANSFERS_CLASS_YEAR,
   sports, type BoardEntry } from "@/lib/schoolHub";
@@ -106,7 +106,7 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
       ...game,
       opponent_slug: opponent ? opponent.slug : null,
       opponentLogo: opponent && schoolLogo(opponent.slug),
-      opponentDarkLogo: opponent && schoolDarkLogo(opponent.slug),
+      opponentDarkLogo: opponent?.darkLogo,
     };
   });
   return <div className="hub-content">

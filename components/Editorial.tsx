@@ -10,7 +10,7 @@ import { SchoolBeatAvatar } from "@/components/SchoolBeatAvatar";
 import { StoryImage } from "@/components/StoryImage";
 import { articlePath, editorialDate, itemList, liveTrackers, schoolByName } from "@/lib/editorial";
 import { featuredSchoolCount, schools, type SchoolBeat } from "@/lib/schools";
-import { schoolBannerLogo, schoolColors, schoolDarkLogo, schoolLogo, schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
+import { schoolBannerLogo, schoolColors, schoolLogo, schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
 import { schemaJson } from "@/lib/structuredData";
 
 export function JsonLd({ data }: { data: unknown }) {
@@ -75,7 +75,7 @@ export function SchoolBadge({ school, size, alt = "", banner = false }: {
   const white = banner && colors.whiteBannerLogo;
   const logo = banner && !white ? schoolBannerLogo(school.slug) : schoolLogo(school.slug);
   return <span className={`school-badge badge-${size}${logo ? " school-badge-logo" : ""}${logo && white ? " school-badge-white" : ""}`} aria-hidden={logo && alt ? undefined : true}>
-    {logo ? <SchoolLogoImage src={logo} darkSrc={schoolDarkLogo(school.slug)} alt={alt} width={size} height={size} unoptimized /> : colors.abbr}
+    {logo ? <SchoolLogoImage src={logo} darkSrc={school.darkLogo} alt={alt} width={size} height={size} unoptimized /> : colors.abbr}
   </span>;
 }
 

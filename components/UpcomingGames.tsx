@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SchoolLogoImage } from "@/components/SchoolLogoImage";
 import { collegeGames, type CollegeGame } from "@/lib/collegeGames";
 import { latestTvGuidePath, schoolByName } from "@/lib/editorial";
-import { schoolDarkLogo, schoolLogo } from "@/lib/schoolColors";
+import { schoolLogo } from "@/lib/schoolColors";
 
 const kickoff = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric",
@@ -26,7 +26,7 @@ function GameCard({ game, guide }: { game: CollegeGame; guide: string }) {
         const logo = localLogo || team.logo;
         return <div key={team.school}>
           <div className="cfb-team">
-            {logo && <SchoolLogoImage src={logo} darkSrc={school && schoolDarkLogo(school.slug)} alt={`${team.name} logo`} width={20} height={20} loading="lazy" unoptimized={Boolean(localLogo)} />}
+            {logo && <SchoolLogoImage src={logo} darkSrc={school?.darkLogo} alt={`${team.name} logo`} width={20} height={20} loading="lazy" unoptimized={Boolean(localLogo)} />}
             <strong>{team.rank && <small>#{team.rank} </small>}{team.name}</strong>
           </div>
           {game.state !== "upcoming" && team.score != null && <b className="cfb-score">{team.score}</b>}

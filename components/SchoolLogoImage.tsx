@@ -10,7 +10,7 @@ export function SchoolLogoImage({ src, darkSrc, alt, ...props }: SchoolLogoImage
 
   return <>
     {alt && <span className="school-logo-label" role="img" aria-label={alt} />}
-    <Image {...props} src={src} alt="" aria-hidden="true" className="school-logo-light" />
-    <Image {...props} src={darkSrc} alt="" aria-hidden="true" className="school-logo-dark" />
+    <Image {...props} src={src} loading="eager" alt="" aria-hidden="true" className="school-logo-light" />
+    <Image {...props} src={darkSrc} loading="eager" alt="" aria-hidden="true" className="school-logo-dark" unoptimized />
   </>;
 }
