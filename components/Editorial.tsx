@@ -81,10 +81,13 @@ export function SchoolBadge({ school, size, alt = "", banner = false }: {
 
 export function SchoolBeatCard({ school, hub = false }: { school: SchoolBeat; hub?: boolean }) {
   if (!school.xHandle && !hub) return null;
+  const avatar = school.xHandle
+    ? schoolXAvatar(school.slug) ?? `/api/x-avatar?handle=${encodeURIComponent(school.xHandle)}`
+    : undefined;
   return <section className="rail-card school-beat">
     <h2>{school.xHandle ? `Follow our ${school.name} beat on X` : `${school.name} coverage`}</h2>
     <div className="beat-identity">
-      <SchoolBeatAvatar key={school.slug} src={schoolXAvatar(school.slug)} handle={school.xDisplayHandle || school.xHandle} abbreviation={schoolColors(school.slug).abbr} />
+      <SchoolBeatAvatar key={school.slug} src={avatar} handle={school.xDisplayHandle || school.xHandle} abbreviation={schoolColors(school.slug).abbr} />
       <div>{school.xHandle && <strong>@{school.xDisplayHandle || school.xHandle}</strong>}<span>Top Tier {school.name}</span></div>
     </div>
     <p>Breaking news, recruiting, and gameday notes from the {school.name} beat.</p>

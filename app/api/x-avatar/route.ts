@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
@@ -5,13 +7,11 @@ export const revalidate = 21600;
 
 // Saved account photos keep the network and school previews available when X
 // blocks profile metadata or an external avatar resolver is unavailable.
-const savedProfilePhotos = new Set([
-  "toptierbeavers", "toptierkansas", "toptierg6", "toptierbig10",
-  "toptierdeacons", "toptierbadgers", "toptiernorthtex", "toptierhouston",
-  "toptiertrojans", "toptierunlv", "toptierutahst", "toptierspartans",
-  "toptierhawkeyes", "toptierunc", "toptierncstate", "toptieroregon",
-  "toptierkstate", "toptierillinois", "toptiercolorado", "toptierhuskers",
-]);
+const savedProfilePhotos = new Set(
+  readdirSync(join(process.cwd(), "public", "x-avatars"), { withFileTypes: true })
+    .filter(entry => entry.isFile() && /^[a-z0-9_]{1,30}\.jpg$/.test(entry.name))
+    .map(entry => entry.name),
+);
 
 function safeHandle(value: string | null) {
   return (value || "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 30);
@@ -81,9 +81,10 @@ export async function GET(request: NextRequest) {
     return Response.redirect(new URL("/top-tier-logo.png", request.url));
   }
 
-  if (savedProfilePhotos.has(handle.toLowerCase())) {
+  const filename = `${handle.toLowerCase()}.jpg`;
+  if (savedProfilePhotos.has(filename)) {
     return Response.redirect(
-      new URL(`/x-avatars/${handle.toLowerCase()}.jpg`, request.url)
+      new URL(`/x-avatars/${filename}`, request.url)
     );
   }
 

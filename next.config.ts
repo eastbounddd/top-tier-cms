@@ -6,7 +6,7 @@ const storageHost = publicStorageHost();
 const nextConfig: NextConfig = {
   trailingSlash: false,
   expireTime: 360,
-  outputFileTracingIncludes: { "/*": ["./public/images/schools/**/*", "./public/images/school-x/**/*", "./public/images/x-avatars/*.jpg", "./app/fonts/*-OG.ttf", "./app/fonts/BarlowCondensed-Black.ttf", "./public/images/top-tier-logo-og.png"] },
+  outputFileTracingIncludes: { "/*": ["./public/images/schools/**/*", "./public/images/school-x/**/*", "./public/images/x-avatars/*.jpg", "./public/x-avatars/*.jpg", "./app/fonts/*-OG.ttf", "./app/fonts/BarlowCondensed-Black.ttf", "./public/images/top-tier-logo-og.png"] },
   async redirects() {
     return [
       { source: "/college-basketball", destination: "/basketball", permanent: true },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EditorialNewsletter, Story } from "@/components/Editorial";
+import { EditorialNewsletter, SchoolBeatCard, Story } from "@/components/Editorial";
 import { SchoolSchedule, GameSite, type ScheduleGame } from "@/components/SchoolSchedule";
 import { SchoolRecordCard } from "@/components/SchoolRecordCard";
 import { SchoolBoardHeadshot } from "@/components/SchoolBoardHeadshot";
@@ -53,7 +53,7 @@ function CoachingStaff({ coaches, mobile = false }: { coaches: HubData["coaches"
 
 function HubRail({ school, data, games, now }: { school: School; data: HubData; games: ScheduleGame[]; now: number }) {
   const next = data.games.find(game => isUpcoming(game, now));
-  const scheduleOnly = !games.length;
+  const scheduleOnly = !games.length && !school.xHandle;
   return <aside className={`hub-rail${scheduleOnly ? " hub-rail-schedule-only" : ""}`} aria-label={`${school.name} team information`}>
     <SchoolRecordCard games={games} rankings={data.rankings} conference={school.conference} now={now} />
     {next && <section className="hub-card"><h2>Next game</h2>
@@ -65,6 +65,7 @@ function HubRail({ school, data, games, now }: { school: School; data: HubData; 
     <SchoolSchedule games={games} now={now} />
     <SchoolSchedule games={games} now={now} mobile />
     <CoachingStaff coaches={data.coaches} />
+    <SchoolBeatCard school={school} />
   </aside>;
 }
 
