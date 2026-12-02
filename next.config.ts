@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "encrypted-tbn0.gstatic.com", pathname: "/images" },
       { protocol: "https", hostname: "images.openai.com", pathname: "/static-rsc-4/**" },
       { protocol: "https", hostname: "a.espncdn.com" },
+      { protocol: "https", hostname: "on3static.com", pathname: "/uploads/**" },
       { protocol: "https", hostname: "unavatar.io" }
     ]
   }

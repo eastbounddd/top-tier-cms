@@ -11,7 +11,8 @@ export function SchoolBoardHeadshot({ name, source }: { name: string; source?: s
   const remote = src && URL.canParse(src) ? new URL(src) : undefined;
   const validRemote = remote && ["https:", "http:"].includes(remote.protocol) && !remote.username && !remote.password;
   const optimizedRemote = validRemote && remote.protocol === "https:" && !remote.port &&
-    (remote.hostname === publicStorageHost() || remote.hostname === "a.espncdn.com");
+    (remote.hostname === publicStorageHost() || remote.hostname === "a.espncdn.com" ||
+      (remote.hostname === "on3static.com" && remote.pathname.startsWith("/uploads/")));
   if (!src || (!local && !validRemote) || failedSource === src) {
     const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
     return <span className="hub-player-headshot hub-player-initials" aria-hidden="true">{initials}</span>;
