@@ -2,7 +2,7 @@ export const sports = { football: "Football", basketball: "Basketball" } as cons
 export const coachRoles = { head: "Head Coach", offense: "Offensive Coordinator", defense: "Defensive Coordinator" } as const;
 export const boardsForSchool = {
   recruiting: { title: "Recruiting class board", empty: "No recruiting entries yet", statuses: ["Verbal", "Signed"] },
-  portal: { title: "Portal tracker", empty: "No portal entries yet", statuses: ["Entered", "Committed", "Withdrawn"] },
+  portal: { title: "Portal tracker", empty: "No portal entries yet", statuses: ["Expected", "Entered", "Committed", "Withdrawn"] },
   transfers: { title: "Transfers in & out", empty: "No transfers posted yet", statuses: ["In", "Out"] },
 } as const;
 export const externalSources = ["Rivals", "247Sports", "On3"] as const;

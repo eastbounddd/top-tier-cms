@@ -1,5 +1,11 @@
 {
-  "crons": [{ "path": "/api/cron/sync-school-hubs", "schedule": "0 11 * * *" }],
+  "crons": [
+    { "path": "/api/cron/sync-school-hubs", "schedule": "0 11 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=1", "schedule": "30 11 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=2", "schedule": "35 11 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=3", "schedule": "40 11 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=4", "schedule": "45 11 * * *" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
