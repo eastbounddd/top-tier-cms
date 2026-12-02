@@ -87,11 +87,12 @@ const contrast = (a: string, b: string) => {
 
 export function schoolPrimaryPill(slug?: string) {
   const backgroundColor = slug ? schoolColors(slug).primary : "#111111";
-  const whiteContrast = contrast("#FFFFFF", backgroundColor);
-  const useDarkText = luminance(backgroundColor) > 0.62 ||
-    (whiteContrast < 4.5 && contrast("#111111", backgroundColor) > whiteContrast);
-  const color = useDarkText ? "#111111" : "#FFFFFF";
-  return { backgroundColor, color };
+  return { backgroundColor, color: readableInk(backgroundColor) };
+}
+
+function readableInk(background: string) {
+  if (contrast("#FFFFFF", background) >= 4.5) return "#FFFFFF";
+  return contrast("#111111", background) >= 4.5 ? "#111111" : "#000000";
 }
 
 export function schoolTheme(slug?: string): CSSProperties {
@@ -100,19 +101,20 @@ export function schoolTheme(slug?: string): CSSProperties {
   const tint = contrast(secondary, ink) >= 4.5 ? secondary : "#FFFFFF";
   const pillInk = contrast(secondary, "#111111") >= 4.5 ? "#111111" : "#FFFFFF";
   const badgeInk = contrast(secondary, primary) >= 4.5 ? secondary :
-    contrast("#FFFFFF", primary) >= 4.5 ? "#FFFFFF" : "#111111";
+    readableInk(primary);
   const bannerFill = banner ?? (whiteBannerText ? primary : ink);
-  const whiteContrast = contrast("#FFFFFF", bannerFill);
-  const bannerText = whiteBannerText || whiteContrast >= 4.5 ? "#FFFFFF" : "#111111";
+  const bannerText = readableInk(bannerFill);
   const followFill = whiteBannerText ? "#111111" : contrast(secondary, bannerFill) < 2 ? bannerText : secondary;
-  const followInk = whiteBannerText ? "#FFFFFF" : followFill === secondary ? preferredFollowInk ?? pillInk : bannerFill;
+  const suggestedFollowInk = whiteBannerText ? "#FFFFFF" : followFill === secondary ? preferredFollowInk ?? pillInk : bannerFill;
+  const followInk = contrast(suggestedFollowInk, followFill) >= 4.5 ? suggestedFollowInk : readableInk(followFill);
   return {
     "--school-primary": primary, "--school-secondary": secondary, "--school-ink": ink,
+    ...(slug ? { "--school-text-accent": `color-mix(in srgb, ${ink} var(--school-ink-weight), var(--school-ink-base))` } : {}),
+    "--school-on-ink": readableInk(ink),
     "--school-tint": tint, "--school-pill-ink": pillInk, "--school-badge-ink": badgeInk,
     "--school-banner-fill": bannerFill, "--school-banner-text": bannerText, "--school-banner-muted": bannerText,
     "--school-banner-stripe": banner && banner !== primary ? primary : secondary,
     "--school-follow-fill": followFill, "--school-follow-ink": followInk,
-    ...(bannerText === "#FFFFFF" && whiteContrast < 4.5 ? { "--school-banner-shadow": "0 1px 2px rgba(0,0,0,.18)" } : {}),
   } as CSSProperties;
 }
 

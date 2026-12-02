@@ -31,7 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning className={`${barlow.variable} ${inter.variable}`} style={{ WebkitTextSizeAdjust: "100%" }}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
+        <script blocking="render" dangerouslySetInnerHTML={{ __html: initializeTheme }} />
         <Script
           strategy="lazyOnload"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4496694336127208"

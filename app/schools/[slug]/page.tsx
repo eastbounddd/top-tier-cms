@@ -50,9 +50,6 @@ export default async function SchoolPage({ params }: { params: Promise<{ slug: s
       <nav className="editorial-breadcrumb school-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">›</span><Link href="/schools">Schools</Link><span aria-hidden="true">›</span><span aria-current="page">{school.name}</span></nav>
       <div style={{
         "--hub-primary-ink": schoolPrimaryPill(school.slug).color,
-        "--hub-accent-ink": schoolPrimaryPill(school.slug).color === "#FFFFFF" ? schoolColors(school.slug).primary :
-          `color-mix(in srgb, ${schoolColors(school.slug).primary} 45%, #111)`,
-        "--hub-tint": `color-mix(in srgb, ${schoolColors(school.slug).primary} 8%, white)`,
       } as React.CSSProperties}><SchoolHubContent school={school} articles={articles} data={data} now={Date.now()} /></div>
     </main>
     <Footer />
