@@ -88,6 +88,10 @@ function Player({ entry, showClass = false }: { entry: BoardEntry; showClass?: b
   </article>;
 }
 
+function On3Credit() {
+  return <p className="hub-source-credit">Data from <a href="https://www.on3.com/rivals/" target="_blank" rel="noopener noreferrer">On3.com/Rivals</a></p>;
+}
+
 export function SchoolHubContent({ school, articles, data, now }: { school: School; articles: Article[]; data: HubData; now: number }) {
   const [lead, ...rest] = articles;
   const recruiting = data.entries.filter(entry => entry.board === "recruiting");
@@ -116,7 +120,10 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
     </section>}
     <section className="hub-section"><div className="hub-section-title"><h2>{latestClass ? `${latestClass} class — recent commits` : "Recent commits"}</h2>
       <a href="#hub-boards">View full recruiting board →</a></div>
-      {commits.length ? <div className="hub-commits">{commits.map(entry => <div className="hub-card" key={entry.id}><Player entry={entry} /></div>)}</div> :
+      {commits.length ? <>
+        <div className="hub-commits">{commits.map(entry => <div className="hub-card" key={entry.id}><Player entry={entry} /></div>)}</div>
+        <On3Credit />
+      </> :
         <p className="hub-card hub-empty">No commits posted yet</p>}
     </section>
     <section className="hub-section" id="hub-boards"><h2>Boards</h2><div className="hub-boards">
@@ -125,9 +132,12 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
         const count = `${entries.length} ${entries.length === 1 ? "player" : "players"}`;
         return <section className="hub-card" key={key}><h3>{board.title}</h3>
           <p className="hub-meta hub-board-count">{count}</p>
-          {entries.length ? <SchoolBoardList label={`${board.title}, ${count}`} count={entries.length}>
-            {entries.map(entry => <li key={entry.id}><Player entry={entry} showClass /></li>)}
-          </SchoolBoardList> :
+          {entries.length ? <>
+            <SchoolBoardList label={`${board.title}, ${count}`} count={entries.length}>
+              {entries.map(entry => <li key={entry.id}><Player entry={entry} showClass /></li>)}
+            </SchoolBoardList>
+            <On3Credit />
+          </> :
             <p className="hub-meta">{board.empty}</p>}
         </section>;
       })}

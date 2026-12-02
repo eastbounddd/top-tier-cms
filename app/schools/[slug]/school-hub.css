@@ -38,6 +38,11 @@
 .hub-player-copy{min-width:0;overflow-wrap:anywhere}
 .hub-player-stars{display:flex;gap:2px;margin-top:5px}
 .hub-content .hub-board-count{margin-bottom:4px}
+.hub-boards>.hub-card:has(>.hub-source-credit){display:flex;flex-direction:column}
+.hub-boards .hub-board-list-frame{margin-bottom:auto}
+.hub-content .hub-source-credit{margin:8px 0 0;text-align:right;font-size:11px;color:#9CA3AF}
+.hub-content .hub-source-credit a{color:inherit;text-decoration:none}
+.hub-content .hub-source-credit a:hover{text-decoration:underline}
 .hub-board-list-frame{position:relative}
 .hub-board-list:focus-visible{outline:2px solid var(--hub-accent-ink);outline-offset:2px}
 .hub-board-scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#d1d5db transparent;padding-inline-end:4px}
