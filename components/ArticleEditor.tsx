@@ -63,9 +63,9 @@ const createEditorXPreview = (url: string) => {
 const articleUnavailable = "Article not found or you don't have permission to save it.";
 const headingWarning = "Check your headings. Body text formatted as a heading can look like a title on the live article. Use Paragraph for body text. You can still save or publish.";
 
-export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWriterId, isWriter, writerLookupError, displayName }: {
-  initialId: string | null; userId: string; editorRole: boolean; publishOwn: boolean; ownWriterId: string | null; displayName: string;
-  isWriter: boolean; writerLookupError: string | null;
+export function ArticleEditor({ initialId, userId, editorRole, publishOwn, defaultWriter, displayName }: {
+  initialId: string | null; userId: string; editorRole: boolean; publishOwn: boolean; displayName: string;
+  defaultWriter: { id: string; name: string } | null;
 }) {
   const id = useRef(initialId);
   const hydratedId = useRef<string | null>(null);
@@ -111,26 +111,18 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
   });
   const [editorHtml, setEditorHtml] = useState("");
   const [activeHeading, setActiveHeading] = useState<"h2" | "h3" | null>(null);
-  const [authorName, setAuthorName] = useState(displayName);
-  const [writerId, setWriterId] = useState("");
+  const [authorName, setAuthorName] = useState(defaultWriter?.name ?? displayName);
+  const [writerId, setWriterId] = useState(defaultWriter?.id ?? "");
   const [writers, setWriters] = useState<{ id: string; name: string }[]>([]);
   const [writersError, setWritersError] = useState<string | null>(null);
   useEffect(() => {
-    setWriters([]);
-    setWritersError(null);
-    if (writerLookupError || (!editorRole && !ownWriterId)) return;
     let active = true;
 
     async function loadWriters() {
       try {
-        let query = createClient().from("writer_profiles").select("id,name").order("name");
-        if (!editorRole) query = query.eq("id", ownWriterId!);
-        const { data, error } = await query;
+        const { data, error } = await createClient().from("writer_profiles").select("id,name").order("name");
         if (error) throw error;
-        if (active) {
-          setWriters(data ?? []);
-          if (!editorRole && !data?.length) setWritersError("Your linked writer profile is unavailable.");
-        }
+        if (active) setWriters(data ?? []);
       } catch (error) {
         console.error("[article-editor] Couldn't load writers", error);
         if (active) setWritersError(error && typeof error === "object" && "message" in error
@@ -140,9 +132,7 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, ownWr
 
     void loadWriters();
     return () => { active = false; };
-  }, [editorRole, ownWriterId, writerLookupError]);
-  const writerError = writerLookupError ?? writersError;
-  const unlinkedWriter = isWriter && !ownWriterId && !writerError;
+  }, []);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState("");
   const [message, setMessage] = useState("");
@@ -1069,7 +1059,7 @@ const deleteArticle = async () => {
             {Array.from(new Set([...articleCategories, form.category])).map(category => <option key={category}>{category}</option>)}
           </select></label>
           <label>Writer profile <select value={writerId}
-            aria-describedby={writerError || unlinkedWriter ? "writer-profile-help" : undefined} onChange={e => {
+            aria-describedby={writersError ? "writer-profile-help" : undefined} onChange={e => {
             const writer = writers.find(item => item.id === e.target.value);
             setWriterId(e.target.value);
             if (writer) setAuthorName(writer.name);
@@ -1078,8 +1068,7 @@ const deleteArticle = async () => {
               <option value={writerId} disabled>{authorName || "Current writer profile"}</option>}
             {writers.map(writer => <option key={writer.id} value={writer.id}>{writer.name}</option>)}
           </select>
-            {writerError && <span className="error" id="writer-profile-help" role="alert">Couldn&apos;t load writers: {writerError}</span>}
-            {unlinkedWriter && <span className="muted" id="writer-profile-help">Your login isn&apos;t linked to a writer profile yet. Ask an editor to link it in Manage Writers.</span>}
+            {writersError && <span className="error" id="writer-profile-help" role="alert">Couldn&apos;t load writers: {writersError}</span>}
           </label>
           {selectSchool("Primary School", form.school, school => setForm(f => ({ ...f, school })))}
           {selectSchool("Secondary School", metadata.secondary_school, school => setMeta("secondary_school", school))}

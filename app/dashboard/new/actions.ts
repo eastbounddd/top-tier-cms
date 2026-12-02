@@ -59,7 +59,7 @@ async function persistArticle(id: string | null, fields: ArticleFields, updatedA
   const articles = supabase.from("articles");
   const [{ data: profile, error: profileError }, existing] = await Promise.all([
     supabase.from("profiles").select("role,display_name").eq("id", user.id).maybeSingle(),
-    id ? articles.select("id,author_id,status,category,published_at,body,updated_at,writer_profile_id").eq("id", id).maybeSingle() : null,
+    id ? articles.select("id,author_id,status,category,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
   ]);
   if (profileError) return saveFailure(id, "load account profile", profileError);
   if (existing?.error) return saveFailure(id, "load article", existing.error);
@@ -83,12 +83,6 @@ async function persistArticle(id: string | null, fields: ArticleFields, updatedA
       typeof fields.body?.html !== "string" || !fields.body.author_name?.trim()) return { error: "Add a headline, URL slug and byline." };
   if (!isArticleSlug(fields.slug)) return { error: "Use a URL slug of at least 3 characters with lowercase letters, numbers or hyphens." };
   const previous = existing?.data;
-  if (!canPublish(profile?.role) && fields.writer_profile_id && fields.writer_profile_id !== previous?.writer_profile_id) {
-    const { data: assignment, error } = await supabase.from("writer_account_profiles").select("writer_profile_id")
-      .eq("account_id", user.id).maybeSingle();
-    if (error) return saveFailure(id, "load writer assignment", error);
-    if (assignment?.writer_profile_id !== fields.writer_profile_id) return { error: "Writers can only assign their own writer profile." };
-  }
   const newTakeaways = fields.body.keyTakeaways;
   if (newTakeaways !== undefined) {
     if (!Array.isArray(newTakeaways) || newTakeaways.some(value => typeof value !== "string" || !value.trim()) ||
