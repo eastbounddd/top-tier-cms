@@ -2,6 +2,7 @@ import { Barlow_Condensed, Inter } from "next/font/google";
 import { schemaJson } from "@/lib/structuredData";
 import { topTierLogo } from "@/lib/brand";
 import { socialCardUrl } from "@/lib/pageMetadata";
+import { initializeTheme } from "@/lib/theme";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
@@ -9,6 +10,7 @@ import "./globals.css";
 import "./social-polish.css";
 import "./editorial.css";
 import "./newsroom.css";
+import "./theme.css";
 
 const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-display", display: "swap" });
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
@@ -27,8 +29,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${barlow.variable} ${inter.variable}`} style={{ WebkitTextSizeAdjust: "100%" }}>
+    <html lang="en" suppressHydrationWarning className={`${barlow.variable} ${inter.variable}`} style={{ WebkitTextSizeAdjust: "100%" }}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
         <Script
           strategy="lazyOnload"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4496694336127208"

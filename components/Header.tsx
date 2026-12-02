@@ -5,6 +5,7 @@ import { BreakingBar } from "@/components/BreakingBar";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { ActiveNavLink } from "@/components/ActiveNavLink";
 import { RecruitingNavigation } from "@/components/RecruitingNavigation";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const links = [
   ["/articles", "Latest"], ["/college-football", "Football"],
@@ -24,6 +25,7 @@ export function Header({ ticker = true }: { ticker?: boolean }) {
         </nav>
         <Link className="editorial-subscribe" href="/#newsletter">Subscribe</Link>
         <MobileNavigation links={links} />
+        <ThemeToggle />
       </div>
     </header>
     {ticker && <BreakingBar />}
