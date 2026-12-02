@@ -7,7 +7,7 @@ import { ActiveNavLink } from "@/components/ActiveNavLink";
 import { RecruitingNavigation } from "@/components/RecruitingNavigation";
 
 const links = [
-  ["/articles", "Latest"], ["/college-football", "College Football"],
+  ["/articles", "Latest"], ["/college-football", "Football"],
   ["/basketball", "Basketball"],
   ["/boards", "Boards"], ["/schools", "Schools"],
   ["/recruiting", "Recruiting"], ["/writers", "Writers"],
