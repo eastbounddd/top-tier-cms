@@ -17,7 +17,7 @@ type Competition = {
   broadcasts?: Broadcast[]; competitors?: Competitor[]; status?: { type?: { name?: string; completed?: boolean } };
 };
 type Event = { id?: string; date?: string; season?: EspnSeason; competitions?: Competition[]; status?: Competition["status"] };
-export type ScheduleFeed = { events?: Event[]; season?: EspnSeason & { type?: number } };
+export type ScheduleFeed = { events?: Event[]; season?: EspnSeason & { type?: number }; leagues?: { season?: EspnSeason }[] };
 export type PollFeed = { rankings?: {
   type?: string; name?: string; season?: EspnSeason; lastUpdated?: string; ranks?: { current?: number; team?: Team }[];
 }[]; latestSeason?: EspnSeason };
@@ -36,7 +36,7 @@ export function seasonStart(season: EspnSeason | undefined, sport: Sport) {
 
 function score(value: Competitor["score"]) {
   const raw = typeof value === "object" ? value?.value : value;
-  const parsed = raw === undefined || raw === "" ? NaN : Number(raw);
+  const parsed = typeof raw === "number" || typeof raw === "string" && raw.trim() ? Number(raw) : NaN;
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
@@ -45,31 +45,48 @@ function tvNames(competition: Competition) {
     .join(", ") || null;
 }
 
-export function readSchedule(feed: ScheduleFeed, sport: Sport, teamId: number): SyncGame[] {
+function readGames(feed: ScheduleFeed, sport: Sport, teamId?: number) {
+  const feedSeason = feed.season ?? feed.leagues?.[0]?.season;
   return (feed.events ?? []).flatMap(event => {
     const competition = event.competitions?.[0];
-    if (!competition || !event.id) return [];
-    const own = competition.competitors?.find(item => item.team?.id === String(teamId));
-    const opponent = competition.competitors?.find(item => item.team?.id && item.team.id !== String(teamId));
-    const opponentTeam = opponent?.team;
-    const linked = opponentTeam?.id ? teams.get(opponentTeam.id) : undefined;
-    const name = linked?.name || opponentTeam?.location || opponentTeam?.shortDisplayName || opponentTeam?.displayName;
+    const eventId = event.id;
+    if (!competition || !eventId) return [];
     const startsAt = competition.date || event.date;
-    const season = seasonStart(event.season ?? feed.season, sport);
-    if (!own || !name || !startsAt || !Number.isFinite(Date.parse(startsAt)) || !season ||
-        (own.homeAway !== "home" && own.homeAway !== "away" && !competition.neutralSite)) return [];
-    const status = competition.status?.type ?? event.status?.type;
-    const ownScore = status?.completed ? score(own.score) : null;
-    const opponentScore = status?.completed ? score(opponent?.score) : null;
-    return [{
-      external_id: event.id, season, starts_at: startsAt, opponent: name, opponent_slug: linked?.slug ?? null,
-      site: competition.neutralSite ? "neutral" : own.homeAway === "away" ? "away" : "home",
-      venue: competition.venue?.fullName ?? null, tv: tvNames(competition), status: status?.name ?? null,
-      school_score: opponentScore === null ? null : ownScore, opponent_score: ownScore === null ? null : opponentScore,
-      is_conference_game: competition.conferenceCompetition ?? null,
-    }];
+    const eventSeason = event.season;
+    const season = seasonStart(eventSeason?.year && feedSeason?.year && eventSeason.year !== feedSeason.year
+      ? eventSeason : { ...feedSeason, ...eventSeason }, sport);
+    if (!startsAt || !Number.isFinite(Date.parse(startsAt)) || !season) return [];
+    const competitors = competition.competitors ?? [];
+    return competitors.flatMap(own => {
+      const id = own.team?.id;
+      if (!id || (teamId === undefined ? !teams.has(id) : id !== String(teamId))) return [];
+      const opponent = competitors.find(item => item.team?.id && item.team.id !== id);
+      const opponentTeam = opponent?.team;
+      const linked = opponentTeam?.id ? teams.get(opponentTeam.id) : undefined;
+      const name = linked?.name || opponentTeam?.location || opponentTeam?.shortDisplayName || opponentTeam?.displayName;
+      if (!name || (own.homeAway !== "home" && own.homeAway !== "away" && !competition.neutralSite)) return [];
+      const competitionStatus = competition.status?.type;
+      const eventStatus = event.status?.type;
+      const status = !competitionStatus?.completed && eventStatus?.completed ? eventStatus : competitionStatus ?? eventStatus;
+      const ownScore = status?.completed ? score(own.score) : null;
+      const opponentScore = status?.completed ? score(opponent?.score) : null;
+      return [[id, {
+        external_id: eventId, season, starts_at: startsAt, opponent: name, opponent_slug: linked?.slug ?? null,
+        site: competition.neutralSite ? "neutral" : own.homeAway === "away" ? "away" : "home",
+        venue: competition.venue?.fullName ?? null, tv: tvNames(competition),
+        status: status?.name ?? (status?.completed ? "STATUS_FINAL" : null),
+        school_score: opponentScore === null ? null : ownScore, opponent_score: ownScore === null ? null : opponentScore,
+        is_conference_game: competition.conferenceCompetition ?? null,
+      } satisfies SyncGame] as const];
+    });
   });
 }
+
+export function readSchedule(feed: ScheduleFeed, sport: Sport, teamId: number): SyncGame[] {
+  return readGames(feed, sport, teamId).map(([, game]) => game);
+}
+
+export const readScoreboardGames = (feed: ScheduleFeed, sport: Sport) => readGames(feed, sport);
 
 const easternDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 export const scoreboardDay = (date: string) => easternDay.format(new Date(date)).replaceAll("-", "");
@@ -87,7 +104,7 @@ function positive(value?: number) {
 
 export function readPolls(feed: PollFeed, sport: Sport) {
   const polls = feed.rankings?.flatMap(item => {
-    const poll = item.type === "ap" ? "AP" :
+    const poll = /\bap\b|associated press/i.test(`${item.type} ${item.name}`) ? "AP" :
       sport === "football" && /\bcfp\b|college football playoff/i.test(`${item.type} ${item.name}`) ? "CFP" : undefined;
     const season = seasonStart(item.season ?? feed.latestSeason, sport);
     if (!poll || !season || !item.ranks?.some(rank => rank.team?.id && positive(rank.current))) return [];
@@ -98,6 +115,13 @@ export function readPolls(feed: PollFeed, sport: Sport) {
   }) ?? [];
   polls.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return [...new Map(polls.reverse().map(item => [`${item.season}:${item.poll}`, item])).values()];
+}
+
+export function pollRows(teams: { slug: string; id: number }[], sport: Sport, entry: ReturnType<typeof readPolls>[number], updatedAt: string) {
+  return teams.map(({ slug, id }) => ({
+    school_slug: slug, sport, season: entry.season, poll: entry.poll,
+    national_rank: entry.ranks.get(String(id)) ?? null, updated_at: updatedAt, is_public: true,
+  }));
 }
 
 export function readStandings(feed: StandingsFeed) {

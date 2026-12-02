@@ -1,0 +1,45 @@
+{
+  "basketballScoreboard": {
+    "leagues": [{ "season": { "year": 2027, "displayName": "2026-27" } }],
+    "events": [{
+      "id": "fixture-auburn-clemson",
+      "date": "2026-12-02T00:00:00Z",
+      "season": { "year": 2027 },
+      "competitions": [{
+        "conferenceCompetition": false,
+        "status": { "type": { "name": "STATUS_FINAL", "completed": true } },
+        "competitors": [
+          { "team": { "id": "2", "location": "Auburn" }, "homeAway": "home", "score": "76" },
+          { "team": { "id": "228", "location": "Clemson" }, "homeAway": "away", "score": "51" }
+        ]
+      }]
+    }]
+  },
+  "basketballPoll": {
+    "latestSeason": { "year": 2027, "displayName": "2026-27" },
+    "rankings": [{
+      "name": "AP Top 25",
+      "lastUpdated": "2026-11-30T18:00:00Z",
+      "ranks": [{ "current": 24, "team": { "id": "333", "location": "Alabama" } }]
+    }]
+  },
+  "footballStandings": {
+    "season": { "year": 2026 },
+    "children": [{
+      "name": "Southeastern Conference",
+      "shortName": "SEC",
+      "isConference": true,
+      "standings": {
+        "entries": [{ "team": { "id": "2" }, "stats": [{ "name": "playoffSeed", "value": 8 }] }]
+      }
+    }]
+  },
+  "basketballStandings": {
+    "season": { "year": 2027, "displayName": "2026-27" },
+    "children": [{
+      "shortName": "SEC",
+      "isConference": true,
+      "standings": { "entries": [{ "team": { "id": "2" }, "stats": [] }] }
+    }]
+  }
+}

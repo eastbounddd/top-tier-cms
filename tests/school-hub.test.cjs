@@ -65,8 +65,10 @@ test("shared Record card renders four tiles and keeps rank and standing in the s
   assert.equal(grids.length, 1);
   assert.deepEqual(grids[0].childNodes.map(tile => tile.childNodes.map(text)), [
     ["Football overall", "1–0 CFP #9"], ["Football SEC", "1–0"],
-    ["Basketball overall", "1–0 AP #12"], ["Basketball SEC", "0–0 4th in SEC"],
+    ["Basketball overall", "1–0 AP #12"], ["Basketball SEC", "0–0"],
   ]);
+  assert.doesNotMatch(render([football, basketball, { ...basketball, is_conference_game: true, opponent_score: null }]), /4th in SEC/);
+  assert.match(render([football, { ...basketball, is_conference_game: true }]), /1–0<\/span> <small>4th in SEC<\/small>/);
   assert.doesNotMatch(render([football]), /Basketball/);
 });
 
@@ -112,6 +114,7 @@ test("compact schedule retains the soonest games and fills with the most recent 
 
 test("selects current-season rankings with CFP preference over AP for football", () => {
   const rows = [
+    { sport: "football", season: 2026, poll: "Standings", national_rank: 1 },
     { sport: "football", season: 2026, poll: "AP", national_rank: 12 },
     { sport: "football", season: 2026, poll: "CFP", national_rank: 8 },
     { sport: "football", season: 2026, poll: "CFP", national_rank: 10 },
@@ -121,7 +124,7 @@ test("selects current-season rankings with CFP preference over AP for football",
   assert.equal(hub.currentHubRanking(rows, "football", 2026).national_rank, 8);
   assert.equal(hub.currentHubRanking(rows, "basketball", 2026).national_rank, 15);
   assert.equal(hub.currentHubRanking(rows, "basketball", 2027), undefined);
-  assert.equal(hub.currentHubRanking([rows[0], { ...rows[1], national_rank: null }], "football", 2026).national_rank, 12);
+  assert.equal(hub.currentHubRanking([rows[1], { ...rows[2], national_rank: null }], "football", 2026).national_rank, 12);
   assert.deepEqual([1, 2, 3, 11, 12, 13, 21].map(hub.ordinal), ["1st", "2nd", "3rd", "11th", "12th", "13th", "21st"]);
 });
 
