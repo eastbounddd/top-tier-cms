@@ -15,44 +15,74 @@ function load(file, dependencies = {}) {
 const teams = load("lib/on3Teams.ts");
 const parser = load("lib/on3SchoolBoards.ts", { "./on3Teams": teams });
 const sources = parser.on3BoardSources("alabama", 2027);
-const html = pageProps => `<script type="application/json" id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps } })}</script>`;
-const feed = rows => ({ items: rows, totalCount: rows.length });
-const row = {
-  player: {
-    id: 107, name: "Example Player", position: "QB", stars: 4, nationalRank: 59,
-    headshotUrl: "https://on3static.com/cdn-cgi/image/width=120/uploads/assets/player.jpg",
-  },
-  date: "2026-11-21",
+const html = (list, pagination = { count: list.length, pageCount: 1, limit: 300 }) =>
+  `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { playerList: { list, pagination } } } })}</script>`;
+const alabama = { key: 1867, name: "Alabama" };
+const auburn = { key: 2011, name: "Auburn" };
+const player = {
+  key: 107, fullName: "Example Player", slug: "example-player-107", position: { abbr: "RB" },
+  defaultAsset: { assetType: "Image", domain: "on3static.com", source: "/uploads/assets/player.jpg" },
 };
+const row = {
+  player, rating: { consensusStars: 4, stars: 3 },
+  status: { type: "Expected", transferredAsset: alabama, committedAsset: null, date: "2026-11-21T00:00:00Z" },
+  organizationHistory: [{ team: alabama }],
+};
+const commits = body => parser.parseOn3Commits(body, sources.commits, sources.team);
+const transfers = list => parser.parseOn3Transfers(html(list), sources.transfers, sources.team);
 
-test("extracts ranked commits, supported headshots and signed status from embedded JSON", () => {
-  const result = parser.parseOn3Commits(html({ commits: feed([{ ...row, status: "Signed" }]) }), sources.commits);
-  assert.deepEqual(result[0], {
-    external_id: "107", player_name: "Example Player", position: "QB", status: "Signed", stars: 4,
-    detail: "National #59", announced_on: "2026-11-21", source_url: sources.commits,
+test("reads the real playerList shape, strips other schools' commits and validates assets", () => {
+  const signed = { ...row, status: { ...row.status, type: "Signed", committedAsset: alabama } };
+  const ignored = { ...signed, status: { ...signed.status, committedAsset: auburn } };
+  const verbal = {
+    ...row, player: { ...player, key: 108, defaultAsset: { ...player.defaultAsset, domainOverride: "other.example" } },
+    status: { ...signed.status, type: "Committed" },
+  };
+  assert.deepEqual(commits(html([signed, ignored, verbal])), [{
+    external_id: "107", player_name: "Example Player", position: "RB", status: "Signed", stars: 4,
+    detail: null, announced_on: "2026-11-21", source_url: sources.commits,
     headshot_url: "https://on3static.com/uploads/assets/player.jpg",
-  });
+  }, {
+    external_id: "108", player_name: "Example Player", position: "RB", status: "Verbal", stars: 4,
+    detail: null, announced_on: "2026-11-21", source_url: sources.commits, headshot_url: null,
+  }]);
 });
 
-test("rejects incomplete snapshots and distinguishes a verified empty board", () => {
-  for (const input of ["<title>Blocked</title>", html({ commits: [] }), html({
-    commits: { ...feed([{ ...row, status: "Signed" }]), hasNextPage: true },
-  })]) {
-    assert.throws(() => parser.parseOn3Commits(input, sources.commits));
+test("rejects missing, partial or paginated playerList payloads while allowing verified empty results", () => {
+  for (const input of ["<title>Blocked</title>", html([], {}), html([row], { count: 2, pageCount: 1 }),
+    html([row], { count: 1, pageCount: 2 })]) assert.throws(() => commits(input));
+  assert.deepEqual(commits(html([])), []);
+});
+
+test("portal progress keeps the same transfer identity and updates the detail", () => {
+  // The RPC adopts an unlinked seed row by school, board, class, normalized name and direction.
+  // Subsequent snapshots update that row by the stable external_id under the same school, board and class.
+  const states = [
+    ["Expected", null, "Expected", "No new school yet · expected"],
+    ["Entered", null, "Entered", "No new school yet · entered"],
+    ["Committed", auburn, "Committed", "To Auburn · committed"],
+    ["Signed", auburn, "Committed", "To Auburn · committed"],
+    ["Enrolled", auburn, "Committed", "To Auburn · enrolled"],
+    ["Withdrawn", null, "Withdrawn", "Withdrew from the portal, staying at Alabama"],
+  ];
+  for (const [type, committedAsset, portalStatus, detail] of states) {
+    const movement = transfers([{ ...row, status: { ...row.status, type, committedAsset, transferEntered: "2026-11-18T00:00:00Z" } }]);
+    const [entry] = movement.transfers;
+    const [portal] = movement.portal;
+    assert.equal(movement.transfers.length, 1);
+    assert.deepEqual([entry.external_id, entry.status, entry.portal_status, entry.detail, entry.announced_on],
+      ["107", "Out", portalStatus, detail, "2026-11-18"]);
+    assert.equal(portal.status, portalStatus);
+    assert.equal("portal_status" in portal, false);
   }
-  assert.deepEqual(parser.parseOn3Commits(html({ commits: feed([]) }), sources.commits), []);
 });
 
-test("preserves portal statuses and only lists qualifying movement on transfers", () => {
-  const snapshot = parser.parseOn3Transfers(html({ transfers: {
-    incoming: feed([{ ...row, status: "Committed" }]),
-    outgoing: feed([{ ...row, status: "Expected", player: {
-      ...row.player, id: 108, headshotUrl: "https://on3static.com/uploads/default-player.jpg",
-    } }]),
-  } }), sources.transfers, sources.team);
-  assert.deepEqual(snapshot.portal.map(item => item.status), ["Committed", "Expected"]);
-  assert.equal(snapshot.portal[1].headshot_url, null);
-  assert.deepEqual(snapshot.transfers.map(item => item.status), ["In"]);
+test("incoming transfer uses the previous school and falls back to standalone stars", () => {
+  const result = transfers([{
+    ...row, rating: { stars: 3 }, status: { ...row.status, type: "Enrolled", transferredAsset: auburn, committedAsset: alabama },
+  }]);
+  const [entry] = result.transfers;
+  assert.deepEqual([entry.status, entry.portal_status, entry.detail, entry.stars], ["In", "Committed", "From Auburn · enrolled", 3]);
 });
 
 test("maps every configured hub and selects the upcoming class after June", () => {

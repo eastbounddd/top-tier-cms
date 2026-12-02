@@ -13,7 +13,7 @@ import { writerPath } from "@/lib/writerPaths";
 import { getSchoolBySlug, type School } from "@/lib/schools";
 import { schoolLogo } from "@/lib/schoolColors";
 import { schoolByName } from "@/lib/editorial";
-import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming,
+import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming, TRANSFERS_CLASS_YEAR,
   sports, type BoardEntry } from "@/lib/schoolHub";
 import type { schoolHubData } from "@/lib/schoolHubData";
 
@@ -71,10 +71,13 @@ function HubRail({ school, data, games, now }: { school: School; data: HubData; 
 
 function Player({ entry, showClass = false }: { entry: BoardEntry; showClass?: boolean }) {
   const { stars } = entry;
+  const kicker = entry.board === "transfers"
+    ? [entry.position?.toUpperCase(), entry.status.toUpperCase(), entry.portal_status?.toUpperCase()]
+    : [entry.position, entry.status];
   return <article className="hub-player">
     <SchoolBoardHeadshot name={entry.player_name} source={entry.headshot_url} />
     <div className="hub-player-copy">
-      <p className="hub-kicker">{[entry.position, entry.status].filter(Boolean).join(" · ")}</p>
+      <p className="hub-kicker">{kicker.filter(Boolean).join(" · ")}</p>
       <h3>{entry.player_name}</h3>
       {stars != null && <div className="hub-player-stars" role="img" aria-label={`${stars} out of 5 stars`}>
         {Array.from({ length: 5 }, (_, index) => <svg key={index} viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"
@@ -128,13 +131,18 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
     </section>
     <section className="hub-section" id="hub-boards"><h2>Boards</h2><div className="hub-boards">
       {Object.entries(boardsForSchool).map(([key, board]) => {
-        const entries = data.entries.filter(entry => entry.board === key);
+        const transfers = key === "transfers";
+        const entries = data.entries.filter(entry => entry.board === key &&
+          (!transfers || entry.class_year === TRANSFERS_CLASS_YEAR));
         const count = `${entries.length} ${entries.length === 1 ? "player" : "players"}`;
+        const subline = transfers
+          ? [`${TRANSFERS_CLASS_YEAR} class`, entries.length ? count : null].filter(Boolean).join(" · ")
+          : count;
         return <section className="hub-card" key={key}><h3>{board.title}</h3>
-          <p className="hub-meta hub-board-count">{count}</p>
+          <p className="hub-meta hub-board-count">{subline}</p>
           {entries.length ? <>
             <SchoolBoardList label={`${board.title}, ${count}`} count={entries.length}>
-              {entries.map(entry => <li key={entry.id}><Player entry={entry} showClass /></li>)}
+              {entries.map(entry => <li key={entry.id}><Player entry={entry} showClass={!transfers} /></li>)}
             </SchoolBoardList>
             <On3Credit />
           </> :

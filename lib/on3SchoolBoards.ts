@@ -6,7 +6,7 @@ type Node = DefaultTreeAdapterMap["node"];
 type Entry = {
   external_id: string; player_name: string; position: string | null; stars: number | null;
   detail: string | null; announced_on: string; headshot_url: string | null; source_url: string;
-  status: string;
+  status: string; portal_status?: string;
 };
 
 const object = (value: unknown): ObjectData =>
@@ -35,105 +35,116 @@ function embeddedData(html: string) {
   return object(object(object(JSON.parse(json)).props).pageProps);
 }
 
-function collection(value: unknown, parent: ObjectData) {
-  const data = object(value);
-  const rows = Array.isArray(value) ? value : data.items ?? data.results ?? data.entries ?? data.players ?? data.data;
-  const pagination = { ...object(parent.pagination), ...object(data.pagination), ...object(data.pageInfo) };
-  const total = pagination.totalCount ?? pagination.total ?? data.totalCount ?? data.total ?? parent.totalCount ?? parent.total;
-  if (!Array.isArray(rows) || total !== rows.length || [parent, data, pagination].some(info =>
-    info.hasNextPage === true || info.nextPage != null || info.nextCursor != null)) {
+function playerRows(html: string) {
+  const data = object(embeddedData(html).playerList);
+  const pagination = object(data.pagination);
+  if (!Array.isArray(data.list) || pagination.count !== data.list.length || pagination.pageCount !== 1) {
     throw new Error("On3 collection is missing a verified total or is paginated");
   }
-  return rows.map(object);
-}
-
-function originOfSchool(value: unknown) {
-  return text(object(value).slug ?? object(value).url ?? value)?.replace(/\/$/, "").split("/").pop();
+  return data.list.map(object);
 }
 
 function headshot(value: unknown) {
-  const image = object(value);
-  const raw = text(image.url ?? image.src ?? value);
-  if (!raw || image.isDefault === true || /silhouette|placeholder|default|no[-_]?photo/i.test(raw)) return null;
+  const asset = object(value);
+  const domain = text(asset.domainOverride) ?? text(asset.domain);
+  const source = text(asset.sourceOverride) ?? text(asset.source);
+  if (asset.assetType !== "Image" || domain !== "on3static.com" || !source?.startsWith("/uploads/") ||
+      /silhouette|placeholder|default|no[-_]?photo/i.test(source)) return null;
+
   try {
-    const url = new URL(raw);
-    if (url.origin !== "https://on3static.com" || url.username || url.password) return null;
-    const path = url.pathname.replace(/^\/cdn-cgi\/image\/[^/]+(?=\/uploads\/)/, "");
-    return path.startsWith("/uploads/") ? url.origin + path : null;
+    const url = new URL(`https://${domain}${source}`);
+    return url.origin === "https://on3static.com" && url.pathname.startsWith("/uploads/") ? url.href : null;
   } catch {
     return null;
   }
 }
 
-function playerEntry(row: ObjectData, status: string, source_url: string): Entry {
-  const player = object(row.player ?? row.prospect ?? row.athlete);
-  const external_id = text(player.id ?? row.playerId ?? player.slug ?? row.playerSlug ?? row.id ?? row.slug);
-  const player_name = label(player.fullName ?? player.name ?? row.playerName ?? row.fullName ?? row.name);
-  const position = label(player.position ?? row.position);
-  const date = text(row.announcedOn ?? row.commitmentDate ?? row.transferDate ?? row.statusDate ?? row.date);
+function playerEntry(row: ObjectData, status: string, source_url: string, transfer = false): Entry {
+  const player = object(row.player);
+  const movement = object(row.status);
+  const external_id = assetKey(player);
+  const player_name = text(player.fullName);
+  const position = text(object(player.position).abbr);
+  const date = text(transfer ? movement.transferEntered ?? movement.date : movement.date);
   const announced_on = date?.match(/^\d{4}-\d{2}-\d{2}(?=$|T)/)?.[0];
   if (!external_id || !player_name || !announced_on || Number.isNaN(Date.parse(announced_on)) ||
     new Date(announced_on).toISOString().slice(0, 10) !== announced_on) {
     throw new Error("On3 row is missing a player identity or valid announcement date");
   }
-  const stars = Number(player.stars ?? row.stars);
+
+  const rating = object(row.rating);
+  const stars = Number(rating.consensusStars ?? rating.stars);
   const hometown = player.hometown ?? row.hometown;
   const hometownLabel = label(hometown) ?? [text(object(hometown).city), text(object(hometown).state)].filter(Boolean).join(", ");
-  const rank = Number(player.nationalRank ?? row.nationalRank);
+  const rank = Number(rating.consensusNationalRank ?? rating.nationalRank ?? player.nationalRank);
   const detail = [
     label(player.highSchool ?? row.highSchool), hometownLabel, Number.isInteger(rank) && rank > 0 ? `National #${rank}` : null,
-    label(row.previousSchool ?? row.fromTeam), label(row.newSchool ?? row.toTeam),
+    ...(transfer ? [label(movement.transferredAsset), label(movement.committedAsset)] : []),
   ].filter(Boolean).join(" · ") || null;
+
   return {
     external_id, player_name, position, status, announced_on, detail, source_url,
     stars: Number.isInteger(stars) && stars >= 1 && stars <= 5 ? stars : null,
-    headshot_url: headshot(player.headshotUrl ?? player.headshot ?? player.imageUrl ?? row.headshotUrl),
+    headshot_url: headshot(player.defaultAsset),
   };
 }
 
-export function parseOn3Commits(html: string, source: string) {
-  const data = embeddedData(html);
-  const rows = collection(data.commits ?? data.commitments ?? data.teamCommits, data);
-  return unique(rows.flatMap(row => {
-    const status = label(row.commitmentStatus ?? row.status)?.toLowerCase();
-    if (status === "decommitted") return [];
-    if (status === "signed" || status === "enrolled") return [playerEntry(row, "Signed", source)];
-    if (status === "verbal" || status === "committed") return [playerEntry(row, "Verbal", source)];
+function assetKey(value: ObjectData) {
+  return typeof value.key === "number" && Number.isSafeInteger(value.key) && value.key > 0
+    ? String(value.key) : null;
+}
+
+function teamKey(team: string) {
+  const key = team.match(/-(\d+)$/)?.[1];
+  if (!key) throw new Error("On3 team slug is missing its numeric key");
+  return key;
+}
+
+export function parseOn3Commits(html: string, source: string, team: string) {
+  const school = teamKey(team);
+  return unique(playerRows(html).flatMap(row => {
+    const status = object(row.status);
+    const destination = assetKey(object(status.committedAsset));
+    if (destination && destination !== school) return [];
+    if (status.type === "Signed" || status.type === "Enrolled") return [playerEntry(row, "Signed", source)];
+    if (status.type === "Committed") return [playerEntry(row, "Verbal", source)];
     throw new Error("Unknown On3 commitment status");
   }));
 }
 
 const portalStatuses: Readonly<Record<string, string | undefined>> = {
-  expected: "Expected", entered: "Entered", committed: "Committed", signed: "Committed",
-  enrolled: "Committed", withdrawn: "Withdrawn",
+  Expected: "Expected", Entered: "Entered", Committed: "Committed", Signed: "Committed",
+  Enrolled: "Committed", Withdrawn: "Withdrawn",
 };
 
 export function parseOn3Transfers(html: string, source: string, team: string) {
-  const props = embeddedData(html);
-  const feed = props.transfers ?? props.teamTransfers ?? props.portalEntries;
-  const data = object(feed);
-  const grouped = data.incoming !== undefined || data.outgoing !== undefined;
-  const rows = grouped ? [
-    ...collection(data.incoming, {}).map(row => ({ ...row, direction: "In" }) as ObjectData),
-    ...collection(data.outgoing, {}).map(row => ({ ...row, direction: "Out" }) as ObjectData),
-  ] : collection(feed, props);
+  const school = teamKey(team);
   const portal: Entry[] = [];
   const transfers: Entry[] = [];
-  for (const row of rows) {
-    const state = label(row.transferStatus ?? row.portalStatus ?? row.status)?.toLowerCase();
-    const status = state && portalStatuses[state];
-    if (!status) throw new Error("Unknown On3 portal status");
-    const entry = playerEntry(row, status, source);
-    const direction = label(row.direction)?.toLowerCase();
-    const from = originOfSchool(row.previousSchool ?? row.fromTeam);
-    const to = originOfSchool(row.newSchool ?? row.toTeam);
-    const movement = direction === "in" || direction === "incoming" || to === team ? "In"
-      : direction === "out" || direction === "outgoing" || from === team ? "Out" : null;
+
+  for (const row of playerRows(html)) {
+    const status = object(row.status);
+    const state = text(status.type);
+    const portalStatus = state && portalStatuses[state];
+    if (!portalStatus) throw new Error("Unknown On3 portal status");
+
+    const from = object(status.transferredAsset);
+    const to = object(status.committedAsset);
+    const movement = assetKey(from) === school ? "Out" : assetKey(to) === school ? "In" : null;
     if (!movement) throw new Error("On3 transfer does not identify the team's role");
+
+    const entry = playerEntry(row, portalStatus, source, true);
     portal.push(entry);
-    if (status !== "Withdrawn" && status !== "Expected" && (movement === "Out" || status === "Committed")) {
-      transfers.push({ ...entry, status: movement });
-    }
+    if (portalStatus === "Withdrawn" && movement === "In") continue;
+
+    const origin = text(from.name) ?? "previous school";
+    const destination = text(to.name);
+    const suffix = state === "Enrolled" ? "enrolled" : portalStatus.toLowerCase();
+    const route = movement === "In" ? `From ${origin}` : destination ? `To ${destination}` : "No new school yet";
+    const detail = portalStatus === "Withdrawn"
+      ? `Withdrew from the portal, staying at ${origin}`
+      : `${route} · ${suffix}`;
+    transfers.push({ ...entry, status: movement, portal_status: portalStatus, detail });
   }
   return { portal: unique(portal), transfers: unique(transfers) };
 }

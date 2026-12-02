@@ -12,6 +12,37 @@ const { outputText } = ts.transpileModule(readFileSync("lib/schoolHub.ts", "utf8
 const hub = {};
 new Function("exports", outputText)(hub);
 
+test("the transfers board displays only the current cycle and credits populated entries", () => {
+  const { outputText } = ts.transpileModule(readFileSync("components/SchoolHubContent.tsx", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const component = {};
+  const placeholder = new Proxy({}, { get: () => () => null });
+  new Function("exports", "require", outputText)(component, name => {
+    if (name === "@/lib/schoolHub") return hub;
+    if (name === "@/components/SchoolBoardList") return { SchoolBoardList: ({ children }) => createElement("ul", null, children) };
+    return name.startsWith("@/") ? placeholder : require(name);
+  });
+  const render = entries => renderToStaticMarkup(createElement(component.SchoolHubContent, {
+    school: { slug: "alabama", name: "Alabama", conference: "SEC" },
+    data: { entries, games: [], links: [], coaches: [], rankings: [] }, articles: [], now: 0,
+  }));
+  const ak = { id: "current", board: "transfers", class_year: 2027, player_name: "AK Dear", position: "RB",
+    status: "Out", portal_status: "Expected", detail: "No new school yet · expected" };
+  const historical = { ...ak, id: "historical", class_year: 2026, player_name: "Previous cycle", portal_status: null };
+  const html = render([historical, ak]);
+  assert.ok(html.includes("2027 class · 1 player"));
+  assert.ok(html.includes("AK Dear"));
+  assert.ok(html.includes("RB · OUT · EXPECTED"));
+  assert.ok(html.includes("No new school yet · expected"));
+  assert.ok(html.includes("On3.com/Rivals"));
+  assert.doesNotMatch(html, /Previous cycle|<small>2027 class/);
+  const empty = render([historical]);
+  assert.ok(empty.includes('hub-board-count">2027 class</p>'));
+  assert.ok(empty.includes("No 2027 portal moves yet"));
+  assert.doesNotMatch(empty, /On3\.com\/Rivals|<ul>/);
+});
+
 test("shared Record card renders four tiles and keeps rank and standing in the same grid", () => {
   const { outputText } = ts.transpileModule(readFileSync("components/SchoolRecordCard.tsx", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },

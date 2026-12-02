@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { on3BoardSources, on3ClassYear, parseOn3Commits, parseOn3Transfers } from "@/lib/on3SchoolBoards";
 import { schools } from "@/lib/schools";
+import { TRANSFERS_CLASS_YEAR } from "@/lib/schoolHub";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,8 @@ export async function GET(request: Request) {
   const cycle = on3ClassYear(started);
   const jobs = schools.filter((_, index) => index % 4 === batch - 1);
   const errors: string[] = [];
+  const syncTransfers = cycle === TRANSFERS_CLASS_YEAR;
+  if (!syncTransfers) errors.push(`Sync cycle ${cycle} differs from TRANSFERS_CLASS_YEAR ${TRANSFERS_CLASS_YEAR}`);
   const emptyCounts = () => ({ inserted: 0, updated: 0, hidden: 0 });
   const counts = { recruiting: emptyCounts(), portal: emptyCounts(), transfers: emptyCounts() };
   const seen = { recruiting: 0, portal: 0, transfers: 0 };
@@ -73,9 +76,9 @@ export async function GET(request: Request) {
       try {
         const sources = on3BoardSources(slug, cycle);
         if (!sources) throw new Error("Missing On3 team mapping");
-        const recruiting = await readPage(sources.commits, html => parseOn3Commits(html, sources.commits));
+        const recruiting = await readPage(sources.commits, html => parseOn3Commits(html, sources.commits, sources.team));
         const movement = await readPage(sources.transfers, html => parseOn3Transfers(html, sources.transfers, sources.team));
-        const snapshot = { recruiting, ...movement };
+        const snapshot = { recruiting, portal: movement.portal, transfers: syncTransfers ? movement.transfers : [] };
         for (const board of boardKeys) seen[board] += snapshot[board].length;
         if (db) {
           const result = await db.rpc("sync_school_hub_boards", {
@@ -102,7 +105,7 @@ export async function GET(request: Request) {
   }));
 
   return Response.json(
-    { batch, cycle, dryRun, schoolsAttempted: jobs.length, schoolsCompleted: completed, counts, seen, errors },
+    { batch, cycle, transfersClassYear: TRANSFERS_CLASS_YEAR, dryRun, schoolsAttempted: jobs.length, schoolsCompleted: completed, counts, seen, errors },
     { status: completed ? 200 : 502 },
   );
 }

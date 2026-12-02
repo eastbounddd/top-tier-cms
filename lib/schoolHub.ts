@@ -1,9 +1,10 @@
 export const sports = { football: "Football", basketball: "Basketball" } as const;
+export const TRANSFERS_CLASS_YEAR = 2027;
 export const coachRoles = { head: "Head Coach", offense: "Offensive Coordinator", defense: "Defensive Coordinator" } as const;
 export const boardsForSchool = {
   recruiting: { title: "Recruiting class board", empty: "No recruiting entries yet", statuses: ["Verbal", "Signed"] },
   portal: { title: "Portal tracker", empty: "No portal entries yet", statuses: ["Expected", "Entered", "Committed", "Withdrawn"] },
-  transfers: { title: "Transfers in & out", empty: "No transfers posted yet", statuses: ["In", "Out"] },
+  transfers: { title: "Transfers in & out", empty: `No ${TRANSFERS_CLASS_YEAR} portal moves yet`, statuses: ["In", "Out"] },
 } as const;
 export const externalSources = ["Rivals", "247Sports", "On3"] as const;
 export const gameSites = ["home", "away", "neutral"] as const;
@@ -25,6 +26,7 @@ export type BoardEntry = {
   id: string; board: keyof typeof boardsForSchool; class_year: number; announced_on: string;
   player_name: string; position: string | null; status: string; stars: number | null; detail: string | null;
   headshot_url?: string | null;
+  portal_status?: string | null;
 };
 export const chicagoZone = "America/Chicago";
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: chicagoZone, year: "numeric", month: "2-digit", day: "2-digit" });

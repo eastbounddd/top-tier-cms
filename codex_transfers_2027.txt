@@ -1,0 +1,64 @@
+Switch the school hub "Transfers in & out" board to the 2027 portal cycle, and show On3's portal status on each 2027 Transfers card. Football only. Do not change any other board. Do not delete or edit 2026 transfers rows (they stay in Supabase, they just stop being shown).
+
+The seed SQL (run in Supabase first, not by you) is sql/transfers_2027_seed.sql. It adds a nullable column:
+
+  ALTER TABLE public.school_hub_board_entries ADD COLUMN IF NOT EXISTS portal_status text;
+
+status stays 'In' or 'Out' only (do not change school_hub_board_entries_status_check). portal_status holds Expected, Entered, Committed or Withdrawn. 2026 rows stay NULL. school_hub_content already returns to_jsonb(e), so the new column is in the hub payload automatically once it exists. Do not invent sample data.
+
+PART 1: Transfers board shows only 2027, and the kicker shows portal status (components/SchoolHubContent.tsx, lib/schoolHub.ts)
+
+Today the Boards section filters each board by `entry.board === key` only, so the Transfers card lists every class_year and prints "<class_year> class" under each player. The Player kicker is `[position, status].join(" · ")`, e.g. "RB · Out".
+
+1. In lib/schoolHub.ts add and export one constant:
+   export const TRANSFERS_CLASS_YEAR = 2027;
+   This is the only place the year is set. Do not hardcode 2027 anywhere else in the UI.
+2. Add portal_status?: string | null to the BoardEntry type.
+3. In the Boards map in SchoolHubContent.tsx, for key === "transfers" keep only entries with entry.class_year === TRANSFERS_CLASS_YEAR. Recruiting and Portal keep their current behavior. Compute the player count from the filtered list.
+4. Transfers card subline: replace the "N players" line with "2027 class · N players" (use `${TRANSFERS_CLASS_YEAR} class`). For the Transfers board do NOT render the per-player "<class_year> class" <small> (pass showClass={false} for that board only). Recruiting and Portal keep per-player class labels.
+5. Empty state: when a school has no 2027 transfers entries, the Transfers card shows "No 2027 portal moves yet" (e.g. set boardsForSchool.transfers.empty to `No ${TRANSFERS_CLASS_YEAR} portal moves yet`). The On3 credit and the scrolling list stay hidden when empty, exactly like today, and in that case the subline is just "2027 class" (no "0 players").
+6. Player kicker on the Transfers board only: show position, In/Out, and portal_status, each uppercased, joined with " · ". Examples: "QB · OUT · EXPECTED", "RB · OUT · ENTERED", "WR · IN · COMMITTED". Skip a missing portal_status so a null 2026-style row would still read "QB · OUT". Recruiting and Portal kickers stay "position · status" with no case change.
+7. Keep the 5-entry scrolling list, star icons, headshots, the On3.com/Rivals credit and the existing dead-space fix untouched. Do not require portal_status on the CMS form.
+8. Update tests/school-hub.test.cjs (or add a test) so it covers: transfers shows only class_year 2027 rows, mixed 2026+2027 input hides the 2026 rows, the subline reads "2027 class · N players", the empty state text, the credit being hidden when empty, and a 2027 row with portal_status "Expected" renders "RB · OUT · EXPECTED" (use Alabama / AK Dear as the fixture if helpful).
+
+PART 2: Daily On3 sync pulls 2027 transfers and updates portal_status (app/api/cron/sync-school-boards/route.ts, lib/on3SchoolBoards.ts, tests/on3-school-boards.test.cjs, a small SQL migration)
+
+Findings I verified against On3's live pages today (do not guess shapes, use these):
+- The sync already runs per school against https://www.on3.com/college/<team-slug-with-key>/football/<cycle>/transfers/ and on3ClassYear() returns 2027 from Dec 2026 through June 2027 (it rolls to 2028 on July 1). The per-school 2027 transfers page is the same On3 2027 portal data as https://www.on3.com/transfer-portal/wire/football/2027/ filtered to one school, so keep using the per-school pages (the wire is paginated and nationwide; do not add a wire crawl).
+- lib/on3SchoolBoards.ts parses guessed JSON keys (commits/commitments/teamCommits, transfers/teamTransfers/portalEntries, items/results, incoming/outgoing). The real __NEXT_DATA__ on those pages is props.pageProps.playerList = { list: [...], pagination: { count, pageCount, limit: 300 } }, and there are no such keys. Confirm by running the parser against a saved real page; if it throws "On3 collection is missing a verified total", the daily sync is not writing anything and must be fixed here.
+- Real row shape (each item of playerList.list):
+  player.key (number, use String(player.key) as external_id), player.fullName, player.slug, player.position.abbr,
+  player.defaultAsset { assetType: "Image", domain/domainOverride, source/sourceOverride } -> headshot URL https://<domain><source> (only accept host on3static.com and path under /uploads/),
+  rating?.consensusStars or rating?.stars (1-5, else null),
+  status.type: "Expected" | "Entered" | "Committed" | "Signed" | "Enrolled" | "Withdrawn" (transfers) or "Committed" | "Signed" | "Enrolled" (commits),
+  status.date and status.transferEntered (ISO, use transferEntered then date, first 10 chars as announced_on),
+  status.transferredAsset { key, name } (the school the player is leaving), status.committedAsset { key, name } (destination, null if none),
+  organizationHistory[].team.
+  Team identity: the numeric suffix of the team slug in lib/on3Teams.ts (e.g. alabama-crimson-tide-1867 -> 1867) equals transferredAsset.key / committedAsset.key.
+  Verify total with playerList.pagination.count === list.length (and pageCount === 1); otherwise throw.
+  source_url for every row stays the school page URL (must start with https://www.on3.com/college/).
+
+Changes:
+1. Rewrite parseOn3Commits / parseOn3Transfers to read playerList.list with the shape above. Commits: Committed -> "Verbal", Signed/Enrolled -> "Signed", skip any commit whose committedAsset.key is a different school. Update the unit tests to use a fixture that mirrors this real shape.
+2. Transfers board rows for the 2027 cycle, matching how the seed SQL writes them:
+   - status (In/Out only, do not put Expected in status):
+     - Player leaving this school (transferredAsset.key === this team): status "Out".
+     - Player arriving at this school (committedAsset.key === this team): status "In".
+   - portal_status: map On3 status.type to Expected, Entered, Committed or Withdrawn. Signed and Enrolled map to Committed. This is the field the daily sync updates as a player moves Expected -> Entered -> Committed (or Withdrawn).
+   - detail, lowercase suffix:
+     - Out with a destination: `To ${committedAsset.name} · expected` (Expected), `To ${name} · entered` (Entered), `To ${name} · committed` (Committed/Signed), `To ${name} · enrolled` (Enrolled).
+     - Out with no new school: `No new school yet · expected` or `No new school yet · entered`.
+     - In: `From ${transferredAsset.name} · expected` (or entered / committed / enrolled).
+     - Withdrawn (keep the row, still status Out): `Withdrew from the portal, staying at ${transferredAsset.name}`.
+   - Include Expected players on the Transfers board (today's code excludes them; remove that exclusion). Do not skip Withdrawn either — set portal_status to Withdrawn and update detail as above so a previously Expected row flips instead of vanishing.
+   - Keep the Portal tracker board behavior unchanged (it keeps writing Expected/Entered/Committed/Withdrawn in status, and does not use portal_status).
+   - external_id = String(player.key). stars = consensusStars/stars (1-5) or null. headshot_url as above.
+3. Add a migration (ADD COLUMN IF NOT EXISTS, safe if the seed SQL already added it) and update public.sync_school_hub_boards so the jsonb record, INSERT and UPDATE include portal_status. On UPDATE, set portal_status = incoming.portal_status so Expected becomes Entered, then Committed, without creating a second row. Do not change the In/Out check constraint. Do not change the existing match key (school + board + class_year + external_id, or for unsynced seed rows: school + board + class_year + lower(player_name) + status).
+4. In the route, the transfers board must be written with class_year TRANSFERS_CLASS_YEAR. Right now one `cycle` goes to sync_school_hub_boards for all three boards, which is 2027 today, so it already lines up. Do not change the RPC signature. Instead add a guard in the route: if cycle !== TRANSFERS_CLASS_YEAR, add a message to `errors` ("Sync cycle X differs from TRANSFERS_CLASS_YEAR Y") and include both values in the JSON response, so the July 1 rollover to 2028 is visible instead of silently writing a class the board does not show. Import TRANSFERS_CLASS_YEAR from lib/schoolHub.ts.
+5. The RPC matches existing seeded rows with external_id IS NULL by school + board + class_year + lower(player_name) + status for transfers, so rows from sql/transfers_2027_seed.sql get adopted (external_id attached, portal_status updated) without duplicates. Add a test that an incoming Out row for the same player does not create a second row, and a test that an Expected row updated to Entered (and later Committed) changes portal_status and detail in place. Use the existing PGlite/SQL test approach if present, otherwise test the parser output and describe the RPC match in a comment.
+
+PART 3: Verify (do not touch the live site)
+- Run the production build, lint and the full test suite (node --test tests/). Report failures.
+- Run the sync in dry-run mode only: GET /api/cron/sync-school-boards?batch=1&dryRun=1 locally with CRON_SECRET set. Report schoolsCompleted, the per-board `seen` counts and any errors. dryRun must not write to Supabase.
+- Confirm in the render check: a school with 2027 rows (alabama) shows "2027 class · 1 player" (singular) or "2027 class · N players", the AK Dear kicker reads "RB · OUT · EXPECTED", the detail reads "No new school yet · expected", and a school with none shows "No 2027 portal moves yet" with no credit line.
+- Do not change robots.txt rules, do not crawl more than the existing 1 request per second, and do not add any sample data.
