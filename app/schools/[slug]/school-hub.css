@@ -10,6 +10,7 @@
 .hub-top>section{min-width:0}
 .hub-top .story-meta time:not(:first-child)::before{content:"·";margin-right:7px}
 .hub-secondary{margin-top:12px}
+.hub-secondary-desktop,.hub-more-stories{display:none}
 .hub-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:15px;min-width:0}
 .hub-content .hub-empty,.hub-meta{color:var(--hub-muted);font-size:13px}
 .hub-content .hub-kicker,.hub-section-title>a,.hub-coaches a{color:var(--hub-accent-ink);font-weight:700}
@@ -86,6 +87,13 @@
   .hub-schedule-desktop,.hub-coaching-desktop{display:block}
   .hub-schedule-mobile,.hub-coaching-mobile{display:none}
   .hub-rail-schedule-only,.hub-top:not(:has(>section)):has(>.hub-rail-schedule-only){display:grid}
-  .hub-top:has(>section):has(>aside){grid-template-columns:minmax(0,1fr) 340px}
+  .hub-top:has(>section):has(>aside){grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+  .hub-top>section+.hub-rail{position:sticky;top:16px}
   .hub-top:not(:has(>section))>.hub-rail{width:min(100%,340px);justify-self:end}
+  .hub-secondary>div,.hub-secondary .editorial-story,.hub-secondary .story-copy{display:flex;flex-direction:column;min-width:0}
+  .hub-secondary .editorial-story,.hub-secondary .story-copy{flex:1}
+  .hub-secondary .story-image{flex-shrink:0}
+  .hub-secondary .story-copy>.editorial-pill{align-self:flex-start}
+  .hub-secondary .story-meta{margin-top:auto;padding-top:8px}
+  .hub-more-stories{display:inline-block;margin-top:12px;color:var(--hub-accent-ink);font-size:13px;font-weight:700}
 }

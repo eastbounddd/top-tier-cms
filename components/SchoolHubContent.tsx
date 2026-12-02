@@ -108,7 +108,12 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
     <div className="hub-top">
       {lead && <section aria-labelledby="hub-stories"><h2 id="hub-stories">Top Stories</h2>
         <Story article={lead} lead schoolLead />
-        {rest.length > 0 && <div className="hub-secondary">{rest.slice(0, 2).map(article => <Story key={article.id} article={article} />)}</div>}
+        {rest.length > 0 && <div className="hub-secondary">
+          {rest.slice(0, 6).map((article, index) => <div className={index >= 2 ? "hub-secondary-desktop" : undefined} key={article.id}>
+            <Story article={article} />
+          </div>)}
+        </div>}
+        <Link className="hub-more-stories" href="#latest-school-articles">More {school.name} stories →</Link>
       </section>}
       <HubRail school={school} data={data} games={games} now={now} />
     </div>
@@ -151,7 +156,7 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
       })}
     </div></section>
     <CoachingStaff coaches={data.coaches} mobile />
-    {articles.length > 0 && <section className="hub-section"><h2>Latest {school.name} articles</h2>
+    {articles.length > 0 && <section className="hub-section" id="latest-school-articles"><h2>Latest {school.name} articles</h2>
       <div className="hub-card hub-article-list">{articles.map(article => <ArticleRow key={article.id} article={article} />)}</div>
     </section>}
     <EditorialNewsletter />
