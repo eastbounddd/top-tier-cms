@@ -20,12 +20,15 @@ export const generateStaticParams = () => schools.map(({ slug }) => ({ slug }));
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const school = getSchoolBySlug((await params).slug);
   if (!school) return {};
+  const path = `/schools/${school.slug}`;
+  const feed = { title: `${school.name} RSS Feed`, path: `${path}/feed.xml` };
   if (school.slug === "lsu") return pageMetadata(
     "LSU Football & Sports News, Analysis, and Recruiting",
     "Follow the latest LSU Tigers football and sports news, recruiting updates, analysis, and original reporting from Top Tier.",
-    "/schools/lsu",
+    path,
+    feed,
   );
-  return pageMetadata(`${school.name} Football News, Analysis & Reporting`, `Follow the latest ${school.name} football news, analysis and original reporting from Top Tier, with updates from across college sports.`, `/schools/${school.slug}`);
+  return pageMetadata(`${school.name} Football News, Analysis & Reporting`, `Follow the latest ${school.name} football news, analysis and original reporting from Top Tier, with updates from across college sports.`, path, feed);
 }
 
 export default async function SchoolPage({ params }: { params: Promise<{ slug: string }> }) {

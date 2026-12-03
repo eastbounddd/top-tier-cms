@@ -1,7 +1,7 @@
 import { Barlow_Condensed, Inter } from "next/font/google";
 import { schemaJson } from "@/lib/structuredData";
 import { topTierLogo } from "@/lib/brand";
-import { socialCardUrl } from "@/lib/pageMetadata";
+import { rssAlternates, socialCardUrl } from "@/lib/pageMetadata";
 import { initializeTheme } from "@/lib/theme";
 import type { Metadata } from "next";
 import Script from "next/script";
@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.toptierstate.net"),
   title: { default: "Top Tier | College Football News", template: "%s | Top Tier" },
   description: "Independent college football news, analysis and original reporting.",
+  alternates: { types: rssAlternates() },
   openGraph: { images: [{ url: socialCardUrl(), width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", images: [socialCardUrl()] },
   icons: {

@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { schools } from "@/lib/schools";
 import { articlePath, legacyArticleSlug } from "@/lib/articlePaths";
-import { canonicalSite as siteUrl } from "@/lib/pageMetadata";
+import { canonicalSite as siteUrl, mainFeedPath } from "@/lib/pageMetadata";
 import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
 
 
@@ -76,6 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const basketballModified = basketballDates.reduce<string>((newest, date) =>
     date && Date.parse(date) > Date.parse(newest) ? date : newest, "2026-11-26");
   const publicPages: MetadataRoute.Sitemap = [
+    { url: siteUrl + mainFeedPath, lastModified: latest, changeFrequency: "hourly" },
     {
       url: siteUrl,
       lastModified: latest,

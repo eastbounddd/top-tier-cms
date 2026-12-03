@@ -24,10 +24,19 @@ export const schoolByName = (name?: string | null) => {
 };
 export const footballCategories = ["College Football", "Breaking News", "Recruiting", recruitingSections.football.label, "Transfer Portal", "Coaching"];
 
-export function editorialClient() {
+export function taggedSchoolFilter(names: string[]) {
+  const tags = [...new Set(names.flatMap(name => {
+    const team = schoolByName(name);
+    return team ? [team.name, team.slug, ...Object.keys(schoolAliases).filter(alias => schoolAliases[alias] === team.slug)] : [name];
+  }))];
+  return tags.flatMap(tag => ["school", "body->>secondary_school"]
+    .map(column => column + ".ilike." + JSON.stringify(tag))).join(",");
+}
+
+export function editorialClient(revalidate = 60) {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 60 } }) },
+    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate } }) },
   });
 }
 
@@ -56,12 +65,7 @@ export async function stories({ school, taggedSchools, football, basketball, rec
   const buildQuery = (withLabels: boolean) => {
     let query = db.from("articles").select("id,slug,title,excerpt,cover_image_url,category,school,published_at,is_top_story,writer_profile_id,byline:body->>author_name,cover_alt:body->>cover_alt,cover_caption:body->>cover_caption,secondary_school:body->>secondary_school,author_name,is_sponsored" + (withLabels ? ",labels" : "")).or(publicArticles());
   if (taggedSchools?.length) {
-    const tags = [...new Set(taggedSchools.flatMap(name => {
-      const team = schoolByName(name);
-      return team ? [team.name, team.slug, ...Object.keys(schoolAliases).filter(alias => schoolAliases[alias] === team.slug)] : [name];
-    }))];
-    query = query.or(tags.flatMap(tag => ["school", "body->>secondary_school"]
-      .map(column => column + ".ilike." + JSON.stringify(tag))).join(","));
+    query = query.or(taggedSchoolFilter(taggedSchools));
   } else if (school === "LSU") {
     // Legacy LSU coverage predates school tags. Include LSU headlines only when no school is set.
     query = query.or('school.ilike.lsu,body->>secondary_school.eq.LSU,and(or(school.is.null,school.eq.""),title.ilike.%LSU%)');

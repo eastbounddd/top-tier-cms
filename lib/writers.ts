@@ -2,6 +2,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type Writer = { id: string; slug: string; name: string; profile_image: string | null; coverage: string[]; x_handle: string | null; bio: string; title: string | null; joined_date: string | null };
+export function articleAuthor(article: {
+  writer?: Pick<Writer, "name"> | null;
+  body?: string | { author_name?: string | null } | null;
+  author_name?: string | null;
+}) {
+  const name = article.writer?.name || (typeof article.body === "object" && article.body?.author_name) || article.author_name || "Top Tier";
+  return typeof name === "string" && name.trim().toLowerCase() === "kary haeth" ? "Kary Heath" : name;
+}
+
 export function publicWriterBio(value?: string | null) {
   const bio = value?.trim();
   return bio && !/profile details are awaiting editorial review|^TODO/i.test(bio) ? bio : undefined;

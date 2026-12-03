@@ -9,7 +9,7 @@ import { publicArticles } from "@/lib/articleWorkflow";
 import { breadcrumbSchema, schemaJson } from "@/lib/structuredData";
 import Link from "next/link";
 import Image from "next/image";
-import { writerXHandle, type Writer } from "@/lib/writers";
+import { articleAuthor, writerXHandle, type Writer } from "@/lib/writers";
 import { WriterCard } from "@/components/WriterCard";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -28,7 +28,7 @@ import { articlePath, editorialClient, itemList, legacyArticleSlug, schoolByName
 import { articlePresentation, authoredTakeaways, takeawayLead } from "@/lib/articlePresentation";
 import { schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
 import { getArticleImage, getXShareArticleUrl, siteUrl } from "@/lib/articleSocialImage";
-import { socialCardUrl } from "@/lib/pageMetadata";
+import { rssAlternates, socialCardUrl } from "@/lib/pageMetadata";
 import { coverWidth, coverHeight } from "@/lib/articleCover";
 import { optimizeArticleBodyImages } from "@/lib/articleBodyImages";
 
@@ -46,11 +46,6 @@ const getArticle = cache(async (slug: string) => {
 
   return data ? { ...data, writer: data.writer as Writer | null } : null;
 });
-
-function articleAuthor(data: NonNullable<Awaited<ReturnType<typeof getArticle>>>) {
-  const name = data.writer?.name || (typeof data.body === "object" && data.body?.author_name) || data.author_name || "Top Tier";
-  return typeof name === "string" && name.trim().toLowerCase() === "kary haeth" ? "Kary Heath" : name;
-}
 
 export async function generateMetadata({
   params,
@@ -77,7 +72,7 @@ export async function generateMetadata({
   return {
     title: data.title,
     description,
-    alternates: { canonical },
+    alternates: { canonical, types: rssAlternates() },
     openGraph: {
       type: "article",
       siteName: "Top Tier",
