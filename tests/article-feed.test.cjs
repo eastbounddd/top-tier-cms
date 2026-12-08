@@ -8,11 +8,12 @@ const published = "2025-12-02T18:30:00.000Z";
 const article = {
   id: 100, slug: "first-story", title: "Football & <More>", status: "published", published_at: published,
   excerpt: "More & better", category: "College Football", school: "Auburn", is_sponsored: true,
-  cover_image_url: "https://storage.test/article-images/cover.webp?x=1&y=2",
+  cover_image_url: "https://abcd.supabase.co/storage/v1/object/public/article-images/cover.webp?x=1&y=2",
+  updated_at: "2026-01-15T12:00:00.000Z",
   author_name: "Column Writer", writer_profile_id: "writer-1",
   body: {
     author_name: "Body Writer", secondary_school: "Florida St",
-    html: '<p><a href="/articles/related">Related</a><img src="images/inline.png" title="x]]>y"></p><aside class="cms-promo">Follow us</aside>',
+    html: '<h1>Section</h1><p style="color:#ffffff"><span class="pasted" style="color:#fff"><a href="/articles/related">Related]]>note</a></span></p><p></p><p>&nbsp;</p><p>https://x.com/TopTierStateX/status/123</p><p><img src="images/inline.png" title="x"></p><p><img src="https://encrypted-tbn0.gstatic.com/images?q=abc"></p><iframe src="https://www.youtube.com/embed/abc"></iframe><table><tr><td>A</td><td>B</td></tr></table><aside class="cms-promo">Follow us</aside>',
   },
 };
 
@@ -73,7 +74,7 @@ function harness(articles) {
 
 test("main RSS publishes canonical, escaped full articles with creator and media metadata", async () => {
   const due = { ...article, id: 99, slug: "n", title: "Due legacy", status: "scheduled", cover_image_url: null, writer_profile_id: null,
-    body: null, body_html: "<p>Fallback body</p>", author_name: null, excerpt: null };
+    body: null, body_html: "<p>Fallback body</p>", author_name: null, excerpt: null, updated_at: null };
   const excluded = ["draft", "pending_review", "ready_for_review"].map(status => ({ ...article, slug: status.replaceAll("_", "-"), title: "Bad " + status, status }));
   for (const slug of ["c", "d", "i", "k", "s", "t", "ab", "bad_slug"]) excluded.push({ ...article, slug, title: "Bad slug" });
   excluded.push({ ...article, slug: "future-story", title: "Bad future", published_at: "2200-01-01T00:00:00.000Z" });
@@ -93,23 +94,31 @@ test("main RSS publishes canonical, escaped full articles with creator and media
   for (const field of [
     "<title>Top Tier</title>", `<link>${site}</link>`, "<language>en-us</language>",
     "<description>Independent college football news, analysis and original reporting.</description>",
-    "<lastBuildDate>Tue, 02 Dec 2025 18:30:00 +0000</lastBuildDate>",
+    "<lastBuildDate>Thu, 15 Jan 2026 12:00:00 +0000</lastBuildDate>",
     `<atom:link rel="self" type="application/rss+xml" href="${site}/feed.xml"/>`,
     `<image><url>${site}/top-tier-logo.png</url><title>Top Tier</title><link>${site}</link></image>`,
     "<title>Football &amp; &lt;More&gt;</title>", `<link>${site}/articles/first-story</link>`,
     `<guid isPermaLink="true">${site}/articles/first-story</guid>`,
-    "<pubDate>Tue, 02 Dec 2025 18:30:00 +0000</pubDate>", "<dc:creator>Kary Heath</dc:creator>",
-    "<description>More &amp; better</description>", "<content:encoded><![CDATA[",
+    "<pubDate>Tue, 02 Dec 2025 18:30:00 +0000</pubDate>",
+    "<atom:updated>2026-01-15T12:00:00Z</atom:updated>",
+    "<atom:updated>2025-12-02T18:30:00Z</atom:updated>",
+    "<dc:creator>Kary Heath</dc:creator>",
+    "<description>More &amp; better</description>", "<description>Fallback body</description>",
+    "<content:encoded><![CDATA[",
     `href="${site}/articles/related"`, `src="${site}/images/inline.png"`,
-    "<category>College Football</category>", "<category>Auburn</category>", "<category>Florida St</category>",
-    '<media:content url="https://storage.test/article-images/cover.webp?x=1&amp;y=2" medium="image" type="image/webp"/>',
-    '<enclosure url="https://storage.test/article-images/cover.webp?x=1&amp;y=2" length="0" type="image/webp"/>',
-    `${site}/articles/no-such-thing-as-a-morale-victory-unless`, "<p>Fallback body</p>", "<dc:creator>Top Tier</dc:creator>",
+    "<category>College Football</category>",
+    `<figure><img src="${site}/rss/image?url=${encodeURIComponent(article.cover_image_url)}" alt="Football &amp; &lt;More&gt;" width="1600" height="900"></figure>`,
+    `<media:content url="${site}/rss/image?url=${encodeURIComponent(article.cover_image_url)}" medium="image" type="image/jpeg" width="1600" height="900"/>`,
+    `<media:thumbnail url="${site}/rss/image?url=${encodeURIComponent(article.cover_image_url)}" width="1600" height="900"/>`,
+    `<enclosure url="${site}/rss/image?url=${encodeURIComponent(article.cover_image_url)}" length="0" type="image/jpeg"/>`,
+    "<h2>Section</h2>", "<blockquote><p><a href=\"https://x.com/TopTierStateX/status/123\">",
+    "<p>A | B</p>",
+    `${site}/articles/no-such-thing-as-a-morale-victory-unless`, "<dc:creator>Top Tier</dc:creator>",
   ]) assert.ok(xml.includes(field), field);
-  assert.match(xml, /\]\]\]\]><!\[CDATA\[>/);
-  assert.doesNotMatch(xml, /Bad |Follow us|<author>/);
+  assert.doesNotMatch(xml, /Bad |Follow us|<author>|style=|class=|<iframe|<span|gstatic|<category>Auburn<\/category>|<category>Florida St<\/category>/);
   assert.equal((xml.match(/<item>/g) ?? []).length, 2);
   assert.equal((xml.match(/<enclosure/g) ?? []).length, 1);
+  assert.equal((xml.match(/<category>/g) ?? []).length, 2);
 });
 
 test("feed applies exact category and school filters and returns empty feeds and real 404s", async () => {
@@ -122,7 +131,11 @@ test("feed applies exact category and school filters and returns empty feeds and
   const category = await (await route("feed/[filename]", { filename: "college-football.xml" })).text();
   assert.match(category, /College Football \| Top Tier/);
   assert.match(category, /href="https:\/\/www\.toptierstate\.net\/feed\/college-football\.xml"/);
-  assert.doesNotMatch(category, /Basketball only/);
+  assert.match(category, /<category>College Football<\/category>\n<category>Auburn<\/category>\n<category>Florida St<\/category>/);
+  assert.match(category, /style="color:#ffffff"/);
+  assert.match(category, /type="image\/webp"/);
+  assert.match(category, /<lastBuildDate>Tue, 02 Dec 2025 18:30:00 \+0000<\/lastBuildDate>/);
+  assert.doesNotMatch(category, /Basketball only|<atom:updated>|\/rss\/image/);
   const coaching = await route("feed/[filename]", { filename: "coaching.xml" });
   assert.equal(coaching.status, 200);
   assert.doesNotMatch(await coaching.text(), /<item>/);
@@ -131,7 +144,9 @@ test("feed applies exact category and school filters and returns empty feeds and
   assert.match(school, /Football &amp; &lt;More&gt;/);
   assert.match(school, /Basketball only/);
   assert.match(school, /type="image\/jpeg"/);
-  assert.doesNotMatch(school, /Unrelated/);
+  assert.match(school, /type="image\/webp"/);
+  assert.match(school, /<category>Auburn<\/category>/);
+  assert.doesNotMatch(school, /Unrelated|<atom:updated>|\/rss\/image|<media:thumbnail/);
   assert.match(requests.at(-2).searchParams.getAll("or").at(-1), /body->>secondary_school\.ilike\."florida st"/);
   const requested = requests.length;
   assert.equal((await route("feed/[filename]", { filename: "not-a-category.xml" })).status, 404);
@@ -144,6 +159,43 @@ test("feed applies exact category and school filters and returns empty feeds and
     assert.equal(response.headers.get("location"), "/feed.xml");
   }
   assert.equal(requests.length, requested);
+});
+
+test("rss image route converts an allowed cover to JPEG and rejects other hosts", async () => {
+  const sharp = require("sharp");
+  const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).png().toBuffer();
+  const modules = new Map();
+  function load(file) {
+    if (modules.has(file)) return modules.get(file);
+    const transpiled = ts.transpileModule(readFileSync(file, "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const loaded = {};
+    modules.set(file, loaded);
+    new Function("exports", "require", "fetch", transpiled)(
+      loaded, name => {
+        if (name === "sharp") return { default: require("sharp") };
+        return name.startsWith("@/") ? load(name.slice(2) + ".ts") : require(name);
+      },
+      async input => {
+        assert.match(String(input), /^https:\/\/abcd\.supabase\.co\//);
+        return new Response(png, { status: 200, headers: { "content-type": "image/png" } });
+      },
+    );
+    return loaded;
+  }
+  const { GET } = load("app/rss/image/route.ts");
+  const source = "https://abcd.supabase.co/storage/v1/object/public/article-images/cover.webp";
+  const image = await GET(new Request(`${site}/rss/image?url=${encodeURIComponent(source)}`));
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/jpeg");
+  const bytes = Buffer.from(await image.arrayBuffer());
+  assert.equal(bytes[0], 0xff);
+  assert.equal(bytes[1], 0xd8);
+  assert.deepEqual(await sharp(bytes).metadata().then(meta => [meta.width, meta.height, meta.format]), [1600, 900, "jpeg"]);
+  assert.equal((await GET(new Request(`${site}/rss/image?url=${encodeURIComponent("https://encrypted-tbn0.gstatic.com/images?q=1")}`))).status, 404);
+  assert.equal((await GET(new Request(`${site}/rss/image?url=${encodeURIComponent("http://abcd.supabase.co/cover.webp")}`))).status, 404);
+  assert.equal((await GET(new Request(`${site}/rss/image?url=${encodeURIComponent("https://169.254.169.254/latest/meta-data")}`))).status, 404);
 });
 
 test("feed limits the ordered, filtered query to 50 items", async () => {
