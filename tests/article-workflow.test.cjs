@@ -74,6 +74,7 @@ test("saving and publishing Weis markup writes repaired paragraphs to Supabase",
     "@/lib/articleWorkflow": load("lib/articleWorkflow.ts"),
     "@/lib/articlePaths": load("lib/articlePaths.ts"),
     "@/lib/articleCategories": load("lib/articleCategories.ts"),
+    "@/lib/indexnow": { scheduleArticleIndexNow() {} },
     "@/lib/supabase/server": { createClient: async () => client },
   });
   const weis = '<h2 data-pm-slice="1 1 []"><p>Despite arriving in South Bend with an impressive NFL coaching resume, Charlie Weis experienced similar struggles.&nbsp;</p><p class="SCXW123" paraid="42" style="font-family: Aptos">Weis had spent several years working alongside Bill Belichick and Tom Brady in New England...</p></h2>';

@@ -12,7 +12,7 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { saveArticle } from "@/app/dashboard/new/actions";
+import { notifyDeletedArticle, saveArticle } from "@/app/dashboard/new/actions";
 import { articleCategories } from "@/lib/articleCategories";
 import { articleSchoolOptions } from "@/lib/schools";
 import { RenderedArticleContent } from "@/components/RenderedArticleContent";
@@ -97,6 +97,7 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, defau
     replaceEmptyBlock: boolean;
   } | null>(null);
   const savedRange = useRef<Range | null>(null);
+  const indexedSlug = useRef<string | null>(null);
 
   const [form, setForm] = useState<FormState>({
     title: "",
@@ -189,6 +190,9 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, defau
           labels: savedStoryLabels(data, partner.sponsored),
           status: data.status === "pending_review" ? "ready_for_review" : data.status || "draft",
         });
+        const publishedAt = typeof data.published_at === "string" ? data.published_at : null;
+        const live = data.status === "published" || (data.status === "scheduled" && publishedAt !== null && Date.parse(publishedAt) <= Date.now());
+        indexedSlug.current = live ? data.slug || null : null;
 
         const storedHtml =
           typeof data.body === "object" && data.body?.html
@@ -755,6 +759,15 @@ const deleteArticle = async () => {
     return;
   }
 
+  const slug = indexedSlug.current;
+  if (slug) {
+    try {
+      await notifyDeletedArticle(slug);
+    } catch (notifyError) {
+      console.error("[indexnow] delete notification failed", notifyError);
+    }
+  }
+
   router.push("/dashboard");
   router.refresh();
 };
@@ -824,6 +837,7 @@ const deleteArticle = async () => {
       updatedAt.current = result.updatedAt ?? null;
       lastSave.current = snapshot;
       savedChanges.current = revision;
+      indexedSlug.current = status === "published" ? articleSlug : null;
       if (!id.current && result.id) {
         id.current = result.id;
         hydratedId.current = result.id;

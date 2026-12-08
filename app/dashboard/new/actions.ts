@@ -7,6 +7,7 @@ import { isStoryLabel, type StoryLabel } from "@/lib/storyLabels";
 import { canPublish, canPublishOwnArticle, chicagoDate } from "@/lib/articleWorkflow";
 import { isArticleSlug } from "@/lib/articlePaths";
 import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
+import { scheduleArticleIndexNow } from "@/lib/indexnow";
 import { createClient } from "@/lib/supabase/server";
 
 type ArticleFields = {
@@ -59,7 +60,7 @@ async function persistArticle(id: string | null, fields: ArticleFields, updatedA
   const articles = supabase.from("articles");
   const [{ data: profile, error: profileError }, existing] = await Promise.all([
     supabase.from("profiles").select("role,display_name").eq("id", user.id).maybeSingle(),
-    id ? articles.select("id,author_id,status,category,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
+    id ? articles.select("id,author_id,status,category,slug,published_at,body,updated_at").eq("id", id).maybeSingle() : null,
   ]);
   if (profileError) return saveFailure(id, "load account profile", profileError);
   if (existing?.error) return saveFailure(id, "load article", existing.error);
@@ -141,7 +142,22 @@ async function persistArticle(id: string | null, fields: ArticleFields, updatedA
       warning = "Article saved. The public pages may take a moment to refresh.";
     }
   }
+  scheduleArticleIndexNow(
+    previous ? { status: previous.status, slug: previous.slug, published_at: previous.published_at } : null,
+    { status: fields.status, slug: fields.slug, published_at: publishedAt },
+  );
   return { error: null, id: data.id, updatedAt: data.updated_at, warning };
+}
+
+export async function notifyDeletedArticle(slug: string) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    scheduleArticleIndexNow({ status: "published", slug, published_at: new Date().toISOString() }, null);
+  } catch (error) {
+    console.error("[indexnow] delete notification failed", error instanceof Error ? error.message : error);
+  }
 }
 
 export async function publishReviewedArticle(id: string) {
@@ -160,5 +176,9 @@ export async function publishReviewedArticle(id: string) {
     .update({ status: "published", published_at: new Date().toISOString() })
     .eq("id", id).eq("updated_at", story.updated_at).in("status", ["ready_for_review", "pending_review"]).select("id").maybeSingle();
   if (error || !data) throw new Error(error?.message || "This article is no longer ready for review.");
+  scheduleArticleIndexNow(
+    { status: "ready_for_review", slug: story.slug },
+    { status: "published", slug: story.slug, published_at: new Date().toISOString() },
+  );
   revalidatePublication(story.category);
 }

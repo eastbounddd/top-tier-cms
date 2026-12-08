@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { indexNowKeyRewrite } from "./lib/indexnowKey";
 import { publicStorageHost } from "./lib/publicStorageHost";
 
 const storageHost = publicStorageHost();
@@ -7,6 +8,10 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   expireTime: 360,
   outputFileTracingIncludes: { "/*": ["./public/images/schools/**/*", "./public/images/school-x/**/*", "./public/images/x-avatars/*.jpg", "./public/x-avatars/*.jpg", "./app/fonts/*-OG.ttf", "./app/fonts/BarlowCondensed-Black.ttf", "./public/images/top-tier-logo-og.png"] },
+  async rewrites() {
+    const rewrite = indexNowKeyRewrite();
+    return rewrite ? { beforeFiles: [rewrite] } : [];
+  },
   async redirects() {
     return [
       { source: "/college-basketball", destination: "/basketball", permanent: true },
