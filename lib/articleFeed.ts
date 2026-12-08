@@ -68,6 +68,11 @@ export async function loadFeedArticles({ category, school }: { category?: Catego
 
 type Node = DefaultTreeAdapterTypes.ChildNode;
 type ElementNode = DefaultTreeAdapterTypes.Element;
+type TextNode = DefaultTreeAdapterTypes.TextNode;
+
+function isText(node: Node): node is TextNode {
+  return node.nodeName === "#text";
+}
 
 const xmlChars = (value: string) => value.replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "");
 const xml = (value: string) => escapeHtml(xmlChars(value));
@@ -85,14 +90,14 @@ function absoluteUrl(value: string) {
 }
 
 function textOf(node: Node): string {
-  if (node.nodeName === "#text") return node.value;
+  if (isText(node)) return node.value;
   if (!("childNodes" in node)) return "";
   return node.childNodes.map(textOf).join("");
 }
 
 function hasContent(node: ElementNode): boolean {
   return node.childNodes.some(child => {
-    if (child.nodeName === "#text") return child.value.replace(/\u00a0/g, " ").trim().length > 0;
+    if (isText(child)) return child.value.replace(/\u00a0/g, " ").trim().length > 0;
     if (!("tagName" in child) || child.tagName === "br") return false;
     if (child.tagName === "img") return true;
     return hasContent(child);
