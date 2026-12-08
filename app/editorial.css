@@ -256,6 +256,12 @@ html,body,.editorial-breaking,.breaking-track,.breaking-headlines,.breaking-head
 .editorial-prose .article-html-segment :is(p,ul,ol,h2,h3,li,blockquote,span,div){background-color:transparent!important}
 .editorial-prose .article-html-segment :is(p,li,blockquote){font-family:inherit!important;font-size:inherit!important;line-height:inherit!important}
 .editorial-prose .article-html-segment :is(p,li,blockquote) :is(span,strong,em){font-family:inherit!important;font-size:inherit!important}
+.preview.cms-light-preview .editorial-prose .article-html-segment span:not(:where(.cms-promo *, .rank-badge, .rank-badge *, :is(h1,h2,h3,h4,h5,h6) *)){
+  font-weight:inherit;
+}
+.preview.cms-light-preview .editorial-prose .article-html-segment :is(b,strong):not(:where(.cms-promo *, .rank-badge *, :is(h1,h2,h3,h4,h5,h6) *)){
+  font-weight:700;
+}
 .editorial-prose .article-html-segment :is(h2,h3){font:800 28px/1.1 var(--font-display),sans-serif!important;text-transform:uppercase!important;letter-spacing:.015em}
 .editorial-prose a,.editorial-prose .article-html-segment :is(a,a *):not(.rank-badge){color:var(--article-local-ink,var(--school-text-accent,var(--link)))!important;-webkit-text-fill-color:currentColor!important}
 .editorial-prose a{text-decoration:underline;text-underline-offset:2px}

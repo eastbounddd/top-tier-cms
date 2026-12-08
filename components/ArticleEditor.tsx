@@ -26,6 +26,7 @@ import { KeyTakeaways } from "@/components/KeyTakeaways";
 import { articlePresentation, authoredTakeaways, takeawayMax, takeawayMin, takeawaySoftLimit } from "@/lib/articlePresentation";
 import { articleHeadingIssues, normalizeArticleHeadings } from "@/lib/articleHeadingHtml";
 import { formatSelectedEditorBlocks, selectedHeading, type EditorBlockFormat } from "@/lib/editorBlockFormat";
+import { isProtectedBoldTarget, toggleSelectedEditorBold } from "@/lib/editorBold";
 import { PreferredSource } from "@/components/PreferredSource";
 
 const templates = {
@@ -578,6 +579,13 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, defau
   };
 
   const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!locked && !event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) &&
+        !event.altKey && !event.shiftKey && event.key.toLowerCase() === "b") {
+      event.preventDefault();
+      rememberEditorSelection();
+      toggleBold();
+      return;
+    }
     if (!locked && !event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey) {
       const digit = event.code.match(/^(?:Digit|Numpad)([023])$/)?.[1] ?? event.key;
       if (digit === "0" || digit === "2" || digit === "3") {
@@ -682,6 +690,27 @@ export function ArticleEditor({ initialId, userId, editorRole, publishOwn, defau
     document.execCommand(cmd, false, value);
     markChanged();
     setEditorHtml(serializeEditorHtml());
+  };
+
+  const toggleBold = () => {
+    const root = editor.current;
+    if (!root || locked) return;
+    restoreSelection();
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer) || isProtectedBoldTarget(range.startContainer)) return;
+    if (range.collapsed) {
+      // Keep the browser's typing style when there is no text to reformat.
+      document.execCommand("bold");
+    } else {
+      const formatted = toggleSelectedEditorBold(root, range);
+      if (!formatted) return;
+      selection.removeAllRanges();
+      selection.addRange(formatted);
+    }
+    rememberEditorSelection();
+    onEditorInput();
   };
 
   const formatEditorBlock = (format: EditorBlockFormat) => {
@@ -934,7 +963,8 @@ const deleteArticle = async () => {
         </div>}
 
         <div className="toolbar" aria-label="Article formatting toolbar">
-          <button type="button" onClick={() => command("bold")}>
+          <button type="button" aria-label="Bold" aria-keyshortcuts="Control+B Meta+B" disabled={locked}
+            onMouseDown={event => event.preventDefault()} onClick={toggleBold}>
             <b>B</b>
           </button>
           <button type="button" onClick={() => command("italic")}>

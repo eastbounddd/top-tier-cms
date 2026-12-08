@@ -18,7 +18,7 @@ export function selectedHeading(root: HTMLElement, range: Range): "h2" | "h3" | 
   return blocks.every(block => block.localName === start.localName) ? start.localName as "h2" | "h3" : null;
 }
 
-function preserveRange(range: Range, doc: Document, change: (start: Comment, end: Comment) => void) {
+export function preserveRange(range: Range, doc: Document, change: (start: Comment, end: Comment) => void) {
   const start = doc.createComment("");
   const end = range.collapsed ? start : doc.createComment("");
   if (end !== start) {
