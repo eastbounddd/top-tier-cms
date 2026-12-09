@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EditorialNewsletter, SchoolBeatCard, Story } from "@/components/Editorial";
 import { SchoolSchedule, GameSite, type ScheduleGame } from "@/components/SchoolSchedule";
 import { SchoolRecordCard } from "@/components/SchoolRecordCard";
+import { On3Credit } from "@/components/On3Credit";
 import { SchoolBoardHeadshot } from "@/components/SchoolBoardHeadshot";
 import { SchoolBoardList } from "@/components/SchoolBoardList";
 import { SchoolLogoImage } from "@/components/SchoolLogoImage";
@@ -94,10 +95,6 @@ function Player({ entry, showClass = false }: { entry: BoardEntry; showClass?: b
       {showClass && <small>{entry.class_year} class</small>}
     </div>
   </article>;
-}
-
-function On3Credit() {
-  return <p className="hub-source-credit">Data from <a href="https://www.on3.com/rivals/" target="_blank" rel="noopener noreferrer">On3.com/Rivals</a></p>;
 }
 
 export function SchoolHubContent({ school, articles, data, now }: { school: School; articles: Article[]; data: HubData; now: number }) {

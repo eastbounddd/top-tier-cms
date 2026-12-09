@@ -5,6 +5,8 @@ import { createClient } from "@supabase/supabase-js";
 import { schools } from "@/lib/schools";
 import { articlePath, legacyArticleSlug } from "@/lib/articlePaths";
 import { canonicalSite as siteUrl, mainFeedPath } from "@/lib/pageMetadata";
+import { SIGNING_TRACKER_PATH } from "@/lib/schoolHub";
+import { signingLastModified } from "@/lib/signingTracker";
 import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
 
 
@@ -61,7 +63,9 @@ async function getPublishedArticles() {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await getPublishedArticles();
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-  const { data: writers } = await db.from("writer_profiles").select("slug");
+  const [{ data: writers }, signingModified] = await Promise.all([
+    db.from("writer_profiles").select("slug"), signingLastModified(db, schools),
+  ]);
 
   const latest = articles.map(a => a.content_updated_at || a.published_at).filter((date): date is string => Boolean(date)).sort().at(-1);
   const recruitingModified = (matches: (article: SitemapArticle) => boolean) =>
@@ -76,6 +80,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const basketballModified = basketballDates.reduce<string>((newest, date) =>
     date && Date.parse(date) > Date.parse(newest) ? date : newest, "2026-11-26");
   const publicPages: MetadataRoute.Sitemap = [
+    { url: siteUrl + SIGNING_TRACKER_PATH, lastModified: signingModified, changeFrequency: "daily", priority: 0.8 },
     { url: siteUrl + mainFeedPath, lastModified: latest, changeFrequency: "hourly" },
     {
       url: siteUrl,

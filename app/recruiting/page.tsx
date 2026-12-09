@@ -5,6 +5,7 @@ import { NewsCard, NewsFeed } from "@/components/NewsFeed";
 import { isRecruitingCategory, recruitingSections } from "@/lib/articleCategories";
 import { schoolByName, stories } from "@/lib/editorial";
 import { pageMetadata } from "@/lib/pageMetadata";
+import { SIGNING_CLASS_YEAR, SIGNING_TRACKER_PATH } from "@/lib/schoolHub";
 
 export const metadata = pageMetadata("Recruiting", "Free college football and basketball recruiting intel, flip watch, and scoops from Top Tier.", "/recruiting");
 export const dynamic = "force-static";
@@ -35,6 +36,10 @@ export default async function RecruitingPage() {
         {latest.length ? <div className="newsroom-feed">{latest.map(article => <NewsCard key={article.id} article={article} />)}</div> : <p>No stories yet</p>}
       </section>;
     })}
+    <section className="recruiting-section rail-card signing-tracker-callout">
+      <h2><Link href={SIGNING_TRACKER_PATH}>{SIGNING_CLASS_YEAR} Early Signing Period Tracker →</Link></h2>
+      <p>See the latest football signees and commits reported by On3 across Top Tier school hubs.</p>
+    </section>
     <section aria-labelledby="all-recruiting"><h2 id="all-recruiting">All Recruiting</h2><NewsFeed articles={articles} recruiting rail={rail} /></section>
   </main><Footer /></>;
 }

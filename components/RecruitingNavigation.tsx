@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { ActiveNavLink } from "@/components/ActiveNavLink";
 import { recruitingSections } from "@/lib/articleCategories";
+import { SIGNING_TRACKER_PATH } from "@/lib/schoolHub";
 
 export function RecruitingNavigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
   const id = useId();
@@ -37,6 +38,7 @@ export function RecruitingNavigation({ mobile = false, onNavigate }: { mobile?: 
     <div id={id} className="recruiting-nav-links" hidden={!open}>
       {Object.values(recruitingSections).map(section => <ActiveNavLink key={section.slug}
         href={section.path} label={section.label} onClick={close} />)}
+      <ActiveNavLink href={SIGNING_TRACKER_PATH} label="Signing Tracker" onClick={close} />
     </div>
   </div>;
 }

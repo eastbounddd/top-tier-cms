@@ -14,7 +14,7 @@ const links = [
   ["/recruiting", "Recruiting"], ["/writers", "Writers"],
 ] as const;
 
-export function Header({ ticker = true }: { ticker?: boolean }) {
+export function Header({ ticker = true, tickerRevalidate }: { ticker?: boolean; tickerRevalidate?: number }) {
   return <>
     <header className="editorial-header">
       <div className="shell editorial-nav">
@@ -28,6 +28,6 @@ export function Header({ ticker = true }: { ticker?: boolean }) {
         <ThemeToggle />
       </div>
     </header>
-    {ticker && <BreakingBar />}
+    {ticker && <BreakingBar revalidate={tickerRevalidate} />}
   </>;
 }

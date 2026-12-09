@@ -1,5 +1,8 @@
 export const sports = { football: "Football", basketball: "Basketball" } as const;
 export const TRANSFERS_CLASS_YEAR = 2027;
+export const SIGNING_CLASS_YEAR = 2027;
+export const SIGNING_TRACKER_PATH = `/recruiting/early-signing-period-${SIGNING_CLASS_YEAR}`;
+export const signingHubPath = (slug: string) => `/schools/${slug}#hub-boards`;
 export const coachRoles = { head: "Head Coach", offense: "Offensive Coordinator", defense: "Defensive Coordinator" } as const;
 export const boardsForSchool = {
   recruiting: { title: "Recruiting class board", empty: "No recruiting entries yet", statuses: ["Verbal", "Signed"] },

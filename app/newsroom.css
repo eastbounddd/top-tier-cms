@@ -1,6 +1,57 @@
 /* Shared editorial directories and story feeds */
 .editorial-desktop-nav a[aria-current],.editorial-mobile-nav a[aria-current]{color:var(--header-text)}
 .newsroom-index{padding-top:36px}
+
+.signing-tracker-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px}
+.signing-tracker-callout{border-left:4px solid var(--tt-red);margin-bottom:24px}
+.signing-tracker-callout p{color:var(--muted);margin:0}
+.signing-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 32px}
+.signing-stats>div{display:flex;flex-direction:column;gap:5px;padding:10px clamp(8px,2vw,18px)}
+.signing-stats dt{font-size:.8rem;font-weight:700;color:var(--muted)}
+.signing-stats dd{margin:0;font:800 clamp(1.7rem,5vw,2.9rem)/1 var(--font-display),sans-serif;font-variant-numeric:tabular-nums}
+.signing-tracker .recruiting-section>h2{margin:0 0 12px}
+.signing-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;min-height:105px}
+.signing-filters .filter-pills{grid-column:1/-1;padding:4px 2px}
+.signing-filters label{display:grid;gap:4px;min-width:0;font-size:.8rem;font-weight:700}
+.signing-filters select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;border:1px solid var(--input-border);border-radius:6px;background:var(--input-bg);color:var(--text);padding:4px 6px;font:400 1rem var(--font-sans),sans-serif}
+.signing-list-note{color:var(--muted);font-size:.875rem;margin:10px 0}
+.signing-tracker .hub-source-credit{color:var(--muted);font-size:.8rem;margin:10px 0 0}
+.signing-tracker-links a,.signing-entries a,.signing-school-table a,.signing-list-note a,.signing-tracker .hub-source-credit a{
+  text-decoration:underline;text-underline-offset:2px
+}
+.signing-tracker-callout a:hover,.signing-tracker-callout a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+.signing-entries{margin:0;padding:0;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.signing-entries li{padding:9px 12px;overflow-wrap:anywhere}
+.signing-entries li+li{border-top:1px solid var(--line)}
+.signing-player,.signing-entry-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:.875rem;color:var(--muted)}
+.signing-player strong{color:var(--text);font-size:1rem}
+.signing-entry-meta a{color:var(--link);font-weight:700}
+.signing-stars{font-weight:700}
+.signing-entries p{font-size:.8rem;color:var(--muted);margin:4px 0 0}
+.signing-school-table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+.signing-school-table :is(th,td){padding:9px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.signing-school-table th{font-weight:700}
+.signing-school-table thead{background:var(--table-heading-bg);color:var(--table-heading-text)}
+.signing-school-table tbody tr{background:var(--table-row-bg)}
+.signing-school-table tbody tr:nth-child(even){background:var(--table-alt-bg)}
+.signing-school-table td:not(.signing-school-conference),.signing-school-table thead th:nth-child(n+3){text-align:right}
+.signing-mobile-label{display:none}
+@media(min-width:640px){
+  .signing-filters{grid-template-columns:minmax(180px,auto) minmax(0,1fr) minmax(0,1fr);min-height:65px}
+  .signing-filters .filter-pills{grid-column:auto}
+}
+@media(max-width:639px){
+  .signing-school-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .signing-school-table,.signing-school-table tbody{display:block}
+  .signing-school-table tbody{display:grid;gap:7px}
+  .signing-school-table tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 10px;border:1px solid var(--line);border-radius:8px}
+  .signing-school-table tbody :is(th,td){padding:0;border:0;text-align:left}
+  .signing-school-table tbody th,.signing-school-conference{grid-column:1/-1}
+  .signing-school-conference{font-size:.8rem;color:var(--muted);margin-bottom:6px}
+  .signing-school-table tbody td:not(.signing-school-conference){text-align:left}
+  .signing-mobile-label{display:block;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:capitalize}
+}
+
 .newsroom-heading{margin-bottom:19px}
 .newsroom-heading>small{font:800 15px var(--font-display),sans-serif;color:var(--link);text-transform:uppercase;letter-spacing:.06em}
 .newsroom-heading h1{font-size:clamp(42px,7vw,70px);line-height:.96;margin:6px 0 8px}

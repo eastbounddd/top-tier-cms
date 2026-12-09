@@ -58,10 +58,10 @@ export const liveTrackers = cache(async () => {
   });
 });
 
-export async function stories({ school, taggedSchools, football, basketball, recruiting, category, titleContains, writerId, publishedSince, publishedBefore, offset: startOffset = 0, limit = 24 }: {
-  school?: string; taggedSchools?: string[]; football?: boolean; basketball?: boolean; recruiting?: boolean; category?: string; titleContains?: string; writerId?: string; publishedSince?: string; publishedBefore?: string; offset?: number; limit?: number | null;
+export async function stories({ school, taggedSchools, football, basketball, recruiting, category, titleContains, writerId, publishedSince, publishedBefore, offset: startOffset = 0, limit = 24, revalidate }: {
+  school?: string; taggedSchools?: string[]; football?: boolean; basketball?: boolean; recruiting?: boolean; category?: string; titleContains?: string; writerId?: string; publishedSince?: string; publishedBefore?: string; offset?: number; limit?: number | null; revalidate?: number;
 } = {}): Promise<Article[]> {
-  const db = editorialClient();
+  const db = editorialClient(revalidate);
   const buildQuery = (withLabels: boolean) => {
     let query = db.from("articles").select("id,slug,title,excerpt,cover_image_url,category,school,published_at,is_top_story,writer_profile_id,byline:body->>author_name,cover_alt:body->>cover_alt,cover_caption:body->>cover_caption,secondary_school:body->>secondary_school,author_name,is_sponsored" + (withLabels ? ",labels" : "")).or(publicArticles());
   if (taggedSchools?.length) {
@@ -119,8 +119,8 @@ export async function latestTvGuidePath() {
   return data?.slug ? articlePath(data.slug) : null;
 }
 
-export async function breakingStories() {
-  const { data } = await editorialClient().from("articles").select("slug,title")
+export async function breakingStories(revalidate?: number) {
+  const { data } = await editorialClient(revalidate).from("articles").select("slug,title")
     .or(publicArticles()).not("slug", "is", null)
     .order("published_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false }).limit(8);

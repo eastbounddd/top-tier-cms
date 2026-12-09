@@ -17,9 +17,14 @@ test("the transfers board displays only the current cycle and credits populated 
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   });
   const component = {};
+  const credit = {};
+  new Function("exports", "require", ts.transpileModule(readFileSync("components/On3Credit.tsx", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText)(credit, require);
   const placeholder = new Proxy({}, { get: () => () => null });
   new Function("exports", "require", outputText)(component, name => {
     if (name === "@/lib/schoolHub") return hub;
+    if (name === "@/components/On3Credit") return credit;
     if (name === "@/components/SchoolBoardList") return { SchoolBoardList: ({ children }) => createElement("ul", null, children) };
     return name.startsWith("@/") ? placeholder : require(name);
   });

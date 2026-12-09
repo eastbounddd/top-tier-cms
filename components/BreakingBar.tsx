@@ -4,8 +4,8 @@ import { articlePath, breakingStories } from "@/lib/editorial";
 import { BreakingViewport } from "@/components/BreakingViewport";
 
 const tickerSizing = { WebkitTextSizeAdjust: "none", textSizeAdjust: "none" } as const;
-export async function BreakingBar() {
-  const stories = await breakingStories();
+export async function BreakingBar({ revalidate }: { revalidate?: number } = {}) {
+  const stories = await breakingStories(revalidate);
   const headlines = stories.length
     ? stories.map(story => ({ href: articlePath(story.slug), title: story.title }))
     : [{ href: "/college-football", title: "College football news and analysis" }];
