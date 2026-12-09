@@ -11,6 +11,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { articleAuthor, writerXHandle, type Writer } from "@/lib/writers";
 import { WriterCard } from "@/components/WriterCard";
+import { ArticleMoreOn } from "@/components/ArticleMoreOn";
+import { pickMoreOnSchool } from "@/lib/relatedStories";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -149,9 +151,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const basketball = data.category === recruitingSections.basketball.label || /basketball/i.test(data.category || "") || path === articlePath(legacyArticleSlug) ||
     (data.category === "Other News" && /basketball|\bCBB\b/i.test(data.title + " " + (data.excerpt || "")));
   const fallbackCategory = basketball ? "College Basketball" : "College Football";
-  const [schoolStories, topicStories, generalStories, optimizedHtml] = await Promise.all([
+  const categoryQuery = stories({ category: data.category, limit: 8 });
+  const [schoolStories, topicStories, categoryStories, generalStories, optimizedHtml] = await Promise.all([
     schools.length ? stories({ taggedSchools: schools, limit: 9 }) : Promise.resolve([]),
-    heisman ? stories({ titleContains: "Heisman", limit: 8 }) : stories({ category: data.category, limit: 8 }),
+    heisman ? stories({ titleContains: "Heisman", limit: 8 }) : categoryQuery,
+    categoryQuery,
     stories({ limit: 14 }),
     articleHtml,
   ]);
@@ -176,9 +180,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     otherStories(await stories({ category: fallbackCategory, limit: 9 })).slice(0, 6);
   const sidebarSchools = schools.filter(name => schoolSidebar.some(story => schoolLabels.get(story.id) === name));
   const sidebarTitle = `More ${sidebarSchools.join(" & ") || fallbackCategory}`;
-  const sidebarPaths = new Set(sidebar.map(story => articlePath(story.slug)));
+  const moreOnSchool = school ?? schoolByName(data.body?.secondary_school);
+  const moreOn = pickMoreOnSchool({ current: data, school: moreOnSchool, schoolStories, categoryStories, generalStories });
+  const nextPath = moreOn.next && articlePath(moreOn.next.slug);
+  const railStories = nextPath ? sidebar.filter(story => articlePath(story.slug) !== nextPath) : sidebar;
+  const usedPaths = new Set([...sidebar, ...moreOn.more].map(story => articlePath(story.slug)));
+  if (nextPath) usedPaths.add(nextPath);
   const related = otherStories([...schoolStories, ...topicStories, ...generalStories])
-    .filter(story => !sidebarPaths.has(articlePath(story.slug)));
+    .filter(story => !usedPaths.has(articlePath(story.slug)));
   const organization = { "@id": `${siteUrl}/#organization` };
   const news = {
     "@context": "https://schema.org", "@type": "NewsArticle",
@@ -226,12 +235,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <nav className="rank-jumps" aria-label="Jump to rank"><ul>{rankLinks}</ul></nav>
           </> : null}
           <RenderedArticleContent html={sponsored ? tagSponsoredLinks(optimizedHtml, partnerName, true) : optimizedHtml} className="prose editorial-prose" sponsored={sponsored} />
+          <ArticleMoreOn selection={moreOn} schoolName={moreOnSchool?.name} schoolLabels={schoolLabels} />
           {writer && <WriterCard writer={writer} />}
         </article>
         <aside className="editorial-rail">
           {ranks.length > 0 ? <QuickJump ranks={ranks} /> : beat && <SchoolBeatCard school={beat} hub={Boolean(school)} />}
           <LiveBoards />
-          <MoreStories title={sidebarTitle} articles={sidebar} schoolLabels={schoolLabels} />
+          <MoreStories title={sidebarTitle} articles={railStories} schoolLabels={schoolLabels} className={nextPath ? "more-on-rail" : undefined} />
         </aside>
       </div>
       <EditorialNewsletter article />

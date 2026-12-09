@@ -41,9 +41,9 @@ export function EditorialThumbnail({ article, className, sizes }: { article: Art
   return <span className={`editorial-thumb ${className}`}><StoryImage src={article.cover_image_url} alt={articleCoverAlt(article)} fill sizes={sizes} quality={85} /></span>;
 }
 
-export function MoreStories({ title, articles, expanded = false, schoolLabels }: { title: string; articles: Article[]; expanded?: boolean; schoolLabels?: ReadonlyMap<string, string> }) {
+export function MoreStories({ title, articles, expanded = false, schoolLabels, className }: { title: string; articles: Article[]; expanded?: boolean; schoolLabels?: ReadonlyMap<string, string>; className?: string }) {
   if (!articles.length) return null;
-  return <section className={`rail-card more-stories${expanded ? " more-stories-expanded" : ""}`}>
+  return <section className={`rail-card more-stories${expanded ? " more-stories-expanded" : ""}${className ? ` ${className}` : ""}`}>
     <div className="rail-heading"><h2>{title}</h2>{expanded && <Link href="/college-football">View all →</Link>}</div>
     <ul>{articles.map(article => {
       return <li key={article.id}><Link href={articlePath(article.slug)}>
