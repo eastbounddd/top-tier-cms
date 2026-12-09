@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { fetchOn3Html, On3HttpError } from "@/lib/on3Fetch";
 import { on3BoardSources, on3ClassYear, parseOn3Commits, parseOn3Transfers } from "@/lib/on3SchoolBoards";
 import { schools } from "@/lib/schools";
 import { TRANSFERS_CLASS_YEAR } from "@/lib/schoolHub";
@@ -38,6 +39,7 @@ export async function GET(request: Request) {
   const cycle = on3ClassYear(started);
   const jobs = schools.filter((_, index) => index % 4 === batch - 1);
   const errors: string[] = [];
+  const warnings: string[] = [];
   const syncTransfers = cycle === TRANSFERS_CLASS_YEAR;
   if (!syncTransfers) errors.push(`Sync cycle ${cycle} differs from TRANSFERS_CLASS_YEAR ${TRANSFERS_CLASS_YEAR}`);
   const emptyCounts = () => ({ inserted: 0, updated: 0, hidden: 0 });
@@ -56,14 +58,10 @@ export async function GET(request: Request) {
       nextRequest = slot + 1000;
       if (slot > now) await new Promise(resolve => setTimeout(resolve, slot - now));
       try {
-        const response = await fetch(source, {
-          cache: "no-store", signal: AbortSignal.timeout(6000), redirect: "error",
-          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
-        });
-        if (!response.ok) throw new Error(`On3 HTTP ${response.status}`);
-        return parse(await response.text());
+        return parse(await fetchOn3Html(source));
       } catch (error) {
         failure = error;
+        if (error instanceof On3HttpError && error.status !== 429 && (error.status < 500 || error.status >= 600)) break;
       }
     }
     const message = failure instanceof Error ? failure.message : String(failure);
@@ -76,8 +74,8 @@ export async function GET(request: Request) {
       try {
         const sources = on3BoardSources(slug, cycle);
         if (!sources) throw new Error("Missing On3 team mapping");
-        const recruiting = await readPage(sources.commits, html => parseOn3Commits(html, sources.commits, sources.team));
-        const movement = await readPage(sources.transfers, html => parseOn3Transfers(html, sources.transfers, sources.team));
+        const recruiting = await readPage(sources.commits, html => parseOn3Commits(html, sources.commits, sources.team, warnings));
+        const movement = await readPage(sources.transfers, html => parseOn3Transfers(html, sources.transfers, sources.team, warnings));
         const snapshot = { recruiting, portal: movement.portal, transfers: syncTransfers ? movement.transfers : [] };
         for (const board of boardKeys) seen[board] += snapshot[board].length;
         if (db) {
@@ -104,8 +102,9 @@ export async function GET(request: Request) {
     }
   }));
 
+  console.log("School boards sync summary", JSON.stringify({ batch, cycle, attempted: jobs.length, completed, seen, counts, errors: errors.length, warnings: warnings.length }));
   return Response.json(
-    { batch, cycle, transfersClassYear: TRANSFERS_CLASS_YEAR, dryRun, schoolsAttempted: jobs.length, schoolsCompleted: completed, counts, seen, errors },
+    { batch, cycle, transfersClassYear: TRANSFERS_CLASS_YEAR, dryRun, schoolsAttempted: jobs.length, schoolsCompleted: completed, counts, seen, errors, warnings },
     { status: completed ? 200 : 502 },
   );
 }

@@ -38,7 +38,8 @@ function embeddedData(html: string) {
 function playerRows(html: string) {
   const data = object(embeddedData(html).playerList);
   const pagination = object(data.pagination);
-  if (!Array.isArray(data.list) || pagination.count !== data.list.length || pagination.pageCount !== 1) {
+  const singlePage = Array.isArray(data.list) && (data.list.length ? pagination.pageCount === 1 : pagination.pageCount === 0 || pagination.pageCount === 1);
+  if (!Array.isArray(data.list) || pagination.count !== data.list.length || !singlePage) {
     throw new Error("On3 collection is missing a verified total or is paginated");
   }
   return data.list.map(object);
@@ -57,6 +58,11 @@ function headshot(value: unknown) {
   } catch {
     return null;
   }
+}
+
+function hasAnnouncementDate(row: ObjectData, transfer: boolean) {
+  const movement = object(row.status);
+  return text(transfer ? movement.transferEntered ?? movement.date : movement.date) !== null;
 }
 
 function playerEntry(row: ObjectData, status: string, source_url: string, transfer = false): Entry {
@@ -100,10 +106,11 @@ function teamKey(team: string) {
   return key;
 }
 
-export function parseOn3Commits(html: string, source: string, team: string) {
+export function parseOn3Commits(html: string, source: string, team: string, warnings: string[] = []) {
   const school = teamKey(team);
   return unique(playerRows(html).flatMap(row => {
     const status = object(row.status);
+    if (!hasAnnouncementDate(row, false)) { warnings.push(`Skipped On3 commit without an announcement date: ${text(object(row.player).fullName) ?? "unknown"}`); return []; }
     const destination = assetKey(object(status.committedAsset));
     if (destination && destination !== school) return [];
     if (status.type === "Signed" || status.type === "Enrolled") return [playerEntry(row, "Signed", source)];
@@ -117,7 +124,7 @@ const portalStatuses: Readonly<Record<string, string | undefined>> = {
   Enrolled: "Committed", Withdrawn: "Withdrawn",
 };
 
-export function parseOn3Transfers(html: string, source: string, team: string) {
+export function parseOn3Transfers(html: string, source: string, team: string, warnings: string[] = []) {
   const school = teamKey(team);
   const portal: Entry[] = [];
   const transfers: Entry[] = [];
@@ -133,6 +140,7 @@ export function parseOn3Transfers(html: string, source: string, team: string) {
     const movement = assetKey(from) === school ? "Out" : assetKey(to) === school ? "In" : null;
     if (!movement) throw new Error("On3 transfer does not identify the team's role");
 
+    if (!hasAnnouncementDate(row, true)) { warnings.push(`Skipped On3 transfer without an announcement date: ${text(object(row.player).fullName) ?? "unknown"}`); continue; }
     const entry = playerEntry(row, portalStatus, source, true);
     portal.push(entry);
     if (portalStatus === "Withdrawn" && movement === "In") continue;

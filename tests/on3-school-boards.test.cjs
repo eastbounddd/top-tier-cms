@@ -54,6 +54,45 @@ test("rejects missing, partial or paginated playerList payloads while allowing v
   assert.deepEqual(commits(html([])), []);
 });
 
+test("accepts zero pages only for a verified empty collection", () => {
+  const parseTransfers = body => parser.parseOn3Transfers(body, sources.transfers, sources.team);
+  const empty = html([], { count: 0, pageCount: 0, limit: 300 });
+  assert.deepEqual(commits(empty), []);
+  assert.deepEqual(parseTransfers(empty), { portal: [], transfers: [] });
+  for (const invalid of [html([row], { count: 1, pageCount: 0 }), html([], { count: 1, pageCount: 0 })]) {
+    for (const parse of [commits, parseTransfers]) {
+      assert.throws(() => parse(invalid), /missing a verified total or is paginated/);
+    }
+  }
+});
+
+test("skips undated commits and transfers with a warning and retains dated players", () => {
+  const undated = { ...row, player: { ...player, key: 108, fullName: "Undated Player" },
+    status: { ...row.status, date: null, transferEntered: null } };
+  const signed = entry => ({ ...entry, status: { ...entry.status, type: "Signed", committedAsset: alabama } });
+  const commitWarnings = [];
+  assert.deepEqual(parser.parseOn3Commits(html([signed(undated), signed(row)]), sources.commits, sources.team, commitWarnings),
+    commits(html([signed(row)])));
+  assert.deepEqual(commitWarnings, ["Skipped On3 commit without an announcement date: Undated Player"]);
+  const transferWarnings = [];
+  assert.deepEqual(parser.parseOn3Transfers(html([undated, row]), sources.transfers, sources.team, transferWarnings), transfers([row]));
+  assert.deepEqual(transferWarnings, ["Skipped On3 transfer without an announcement date: Undated Player"]);
+  const badDate = { ...row, status: { ...row.status, date: "2026-02-30" } };
+  assert.throws(() => commits(html([signed(badDate)])), /valid announcement date/);
+  assert.throws(() => transfers([badDate]), /valid announcement date/);
+});
+
+test("refuses non-On3 hosts and non-HTTPS URLs without issuing a request", async () => {
+  let requests = 0;
+  const { fetchOn3Html } = load("lib/on3Fetch.ts", { "node:https": { default: {
+    request() { requests++; throw new Error("Unexpected request"); },
+  } } });
+  for (const url of ["https://example.com/", "http://www.on3.com/"]) {
+    await assert.rejects(fetchOn3Html(url), /Refusing to fetch a non-On3 URL/);
+  }
+  assert.equal(requests, 0);
+});
+
 test("portal progress keeps the same transfer identity and updates the detail", () => {
   // The RPC adopts an unlinked seed row by school, board, class, normalized name and direction.
   // Subsequent snapshots update that row by the stable external_id under the same school, board and class.
