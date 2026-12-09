@@ -72,7 +72,7 @@ export async function optimizeArticleBodyImages(html: string) {
       width = measured?.width || 1600;
       height = measured?.height || 900;
     }
-    const loading = index === 0 ? "eager" : "lazy";
+    const loading = index === 0 && optimizable ? "eager" : "lazy";
     const replaced = new Set(["loading", "fetchpriority", "decoding"]);
     const output = { loading, decoding: "async" } as Record<string, string | number>;
     if (width > 0 && height > 0) {

@@ -43,7 +43,9 @@ export function ArticleShare({ title, url, xUrl }: ArticleShareProps) {
         aria-label="Share on X"
         data-tooltip="Share on X"
       >
-        <img className="article-share-x-logo" src="/x-share-logo.png" alt="" aria-hidden />
+        {/* This 958-byte asset is already sized for the share button. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="article-share-x-logo" src="/x-share-logo.webp" width={17} height={17} loading="lazy" decoding="async" alt="" aria-hidden />
       </a>
       <a
         className="article-share-icon article-share-facebook-desktop"
