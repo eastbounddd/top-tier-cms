@@ -14,8 +14,8 @@ export { articlePath, legacyArticleSlug } from "@/lib/articlePaths";
 export const boards = [
   { metric: "playoff", topic: "Playoff", name: "CFP Bubble & Bye Board", detail: "Projected bracket, first-round byes and bubble teams.", path: "/articles/2026-college-football-playoff-picture-bubble-watch-projected-bracket" },
   { metric: "coaching", topic: "Coaching Carousel", name: "Coaching Carousel Tracker", detail: "FBS hires, firings and open jobs.", path: "/articles/2026-college-football-coaching-carousel-tracker" },
-  { metric: "bowl", topic: "Bowl Eligibility", name: "Bowl Eligibility Tracker", detail: "Who has clinched and who still needs a win.", path: "/articles/2026-college-football-bowl-eligibility-tracker" },
-] as const satisfies readonly { metric: TrackerMetric; topic: string; name: string; detail: string; path: string }[];
+  { metric: null, topic: "Bowl Opt-Outs", name: "Bowl Opt-Out Tracker", detail: "Every team and player sitting out bowl season.", path: "/articles/bowl-opt-out-tracker-2026" },
+] as const satisfies readonly { metric: TrackerMetric | null; topic: string; name: string; detail: string; path: string }[];
 
 const schoolAliases: Record<string, string> = { "mizzou": "missouri", "wvu": "west-virginia", "florida st": "fsu", "mississippi st": "mississippi-state", "southern california": "usc" };
 export const schoolByName = (name?: string | null) => {
@@ -52,7 +52,7 @@ export const liveTrackers = cache(async () => {
     const updatedAt = article?.updated_at;
     return {
       ...board,
-      stat: article ? trackerStat(board.metric, article) : undefined,
+      stat: article && board.metric ? trackerStat(board.metric, article) : undefined,
       updatedAt: updatedAt && Number.isFinite(Date.parse(updatedAt)) ? updatedAt : undefined,
     };
   });

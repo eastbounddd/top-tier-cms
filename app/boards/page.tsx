@@ -7,7 +7,7 @@ import { NewsCard } from "@/components/NewsFeed";
 import { articlePath, editorialDate, itemList, liveTrackers, stories } from "@/lib/editorial";
 import { pageMetadata } from "@/lib/pageMetadata";
 
-export const metadata = pageMetadata("Live Boards", "Follow Top Tier’s live playoff, coaching and bowl eligibility trackers, plus college football rankings and analysis.", "/boards");
+export const metadata = pageMetadata("Live Boards", "Follow Top Tier’s live playoff, coaching and bowl opt-out trackers, plus college football rankings and analysis.", "/boards");
 export const dynamic = "force-static";
 export const revalidate = 60;
 
@@ -27,7 +27,7 @@ export default async function BoardsPage() {
   const filters = ["All Trackers", ...new Set(trackers.map(tracker => tracker.topic))];
 
   return <><Header /><main id="main-content" className="editorial shell newsroom-index">
-    <section className="newsroom-heading"><h1>Live Boards</h1><p>Follow the playoff picture, coaching changes and bowl eligibility.</p></section>
+    <section className="newsroom-heading"><h1>Live Boards</h1><p>Follow the playoff picture, coaching changes and bowl opt-outs.</p></section>
     <section className="board-tracker-section" aria-labelledby="live-trackers">
       <div className="editorial-heading"><h2 id="live-trackers"><LiveStatusDot /> Live Trackers</h2></div>
       <DirectoryExplorer filters={filters} gridClass="board-directory" entries={trackers.map(board => ({
