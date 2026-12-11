@@ -30,6 +30,7 @@ export type BoardEntry = {
   player_name: string; position: string | null; status: string; stars: number | null; detail: string | null;
   headshot_url?: string | null;
   portal_status?: string | null;
+  last_seen_at?: string | null;
 };
 export const chicagoZone = "America/Chicago";
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: chicagoZone, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -38,6 +39,11 @@ const fullDate = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, weekd
 const startTime = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, hour: "numeric", minute: "2-digit" });
 export const formatGameTime = (date: string) => startTime.format(new Date(date)) + " CT";
 export const formatGameDate = (date: string) => fullDate.format(new Date(date));
+const checkedDate = new Intl.DateTimeFormat("en-US", { timeZone: chicagoZone, month: "short", day: "numeric" });
+export function formatCheckedAt(iso?: string | null) {
+  const date = Date.parse(iso ?? "");
+  return Number.isFinite(date) ? `Checked ${checkedDate.format(date)}, ${startTime.format(date)} CT` : "";
+}
 export const isFinal = (game: Game) => game.school_score !== null && game.opponent_score !== null;
 export const isUpcoming = (game: Game, now: number) =>
   !isFinal(game) && !/CANCEL|POSTPON/i.test(game.status ?? "") && Date.parse(game.starts_at) >= now;

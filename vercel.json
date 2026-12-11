@@ -5,7 +5,15 @@
     { "path": "/api/cron/sync-school-boards?batch=1", "schedule": "30 11 * * *" },
     { "path": "/api/cron/sync-school-boards?batch=2", "schedule": "35 11 * * *" },
     { "path": "/api/cron/sync-school-boards?batch=3", "schedule": "40 11 * * *" },
-    { "path": "/api/cron/sync-school-boards?batch=4", "schedule": "45 11 * * *" }
+    { "path": "/api/cron/sync-school-boards?batch=4", "schedule": "45 11 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=1", "schedule": "0 18 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=2", "schedule": "5 18 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=3", "schedule": "10 18 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=4", "schedule": "15 18 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=1", "schedule": "0 0 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=2", "schedule": "5 0 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=3", "schedule": "10 0 * * *" },
+    { "path": "/api/cron/sync-school-boards?batch=4", "schedule": "15 0 * * *" }
   ],
   "headers": [
     {

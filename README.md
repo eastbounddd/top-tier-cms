@@ -70,6 +70,10 @@ Use the Auth user you created for `partners@ttmediaco.net`. The migration promot
 4. Deploy.
 5. In Supabase Authentication URL Configuration, set your Site URL to the Vercel/custom-domain URL.
 
+## School board sync schedule
+
+School boards sync three times a day at about 5:30 AM, 12:00 PM and 6:00 PM Central Standard Time. Each run starts four batches five minutes apart. During daylight saving time, starting March 14, 2027, the same UTC schedules run one hour later on the Central clock.
+
 ## Publishing workflow
 
 1. A writer signs in.

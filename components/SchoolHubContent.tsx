@@ -15,7 +15,7 @@ import { writerPath } from "@/lib/writerPaths";
 import { getSchoolBySlug, type School } from "@/lib/schools";
 import { schoolLogo } from "@/lib/schoolColors";
 import { schoolByName } from "@/lib/editorial";
-import { boardsForSchool, chicagoZone, coachRoles, countdown, formatGameDate, formatGameTime, isUpcoming, TRANSFERS_CLASS_YEAR,
+import { boardsForSchool, chicagoZone, coachRoles, countdown, formatCheckedAt, formatGameDate, formatGameTime, isUpcoming, TRANSFERS_CLASS_YEAR,
   sports, type BoardEntry } from "@/lib/schoolHub";
 import type { schoolHubData } from "@/lib/schoolHubData";
 
@@ -148,8 +148,16 @@ export function SchoolHubContent({ school, articles, data, now }: { school: Scho
         const entries = data.entries.filter(entry => entry.board === key &&
           (!transfers || entry.class_year === TRANSFERS_CLASS_YEAR));
         const count = `${entries.length} ${entries.length === 1 ? "player" : "players"}`;
+        let newestCheck = -Infinity;
+        if (transfers) {
+          for (const entry of entries) {
+            const checked = Date.parse(entry.last_seen_at ?? "");
+            if (checked > newestCheck) newestCheck = checked;
+          }
+        }
+        const checkedAt = Number.isFinite(newestCheck) ? formatCheckedAt(new Date(newestCheck).toISOString()) : "";
         const subline = transfers
-          ? [`${TRANSFERS_CLASS_YEAR} class`, entries.length ? count : null].filter(Boolean).join(" · ")
+          ? [`${TRANSFERS_CLASS_YEAR} class`, entries.length ? count : null, checkedAt].filter(Boolean).join(" · ")
           : count;
         return <section className="hub-card" key={key}><h3>{board.title}</h3>
           <p className="hub-meta hub-board-count">{subline}</p>

@@ -122,6 +122,12 @@ test("counts Central Time calendar days across a DST change", () => {
   assert.equal(hub.formatGameTime("2026-11-02T01:00:00Z"), "7:00 PM CT");
 });
 
+test("formats a board check in Central Time and omits missing or invalid timestamps", () => {
+  assert.equal(hub.formatCheckedAt("2026-12-10T18:05:00Z"), "Checked Dec 10, 12:05 PM CT");
+  assert.equal(hub.formatCheckedAt(null), "");
+  assert.equal(hub.formatCheckedAt("invalid"), "");
+});
+
 test("derives records by sport and season from scored games only", () => {
   const now = Date.parse("2026-11-04T12:00:00Z");
   const past = { sport: "football", season: 2026, starts_at: "2026-10-03T22:00:00Z", school_score: 0, opponent_score: 6 };

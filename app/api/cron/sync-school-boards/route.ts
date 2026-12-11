@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { fetchOn3Html, On3HttpError } from "@/lib/on3Fetch";
 import { on3BoardSources, on3ClassYear, parseOn3Commits, parseOn3Transfers } from "@/lib/on3SchoolBoards";
 import { schools } from "@/lib/schools";
-import { TRANSFERS_CLASS_YEAR } from "@/lib/schoolHub";
+import { SIGNING_TRACKER_PATH, TRANSFERS_CLASS_YEAR } from "@/lib/schoolHub";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -101,6 +101,8 @@ export async function GET(request: Request) {
       }
     }
   }));
+
+  if (!dryRun && completed > 0) revalidatePath(SIGNING_TRACKER_PATH);
 
   console.log("School boards sync summary", JSON.stringify({ batch, cycle, attempted: jobs.length, completed, seen, counts, errors: errors.length, warnings: warnings.length }));
   return Response.json(
