@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isWriterSlug, writerSlugForForm } from "@/lib/writerPaths";
 import type { Writer } from "@/lib/writers";
 
 const blank = { id: "", slug: "", name: "", profile_image: "", coverage: "", x_handle: "", bio: "", title: "", joined_date: "" };
@@ -10,6 +11,7 @@ const maxImageSize = 10 * 1024 * 1024;
 
 export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const slugLocked = useRef(false);
   const [items, setItems] = useState(writers);
   const [form, setForm] = useState(blank);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -17,6 +19,20 @@ export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const change = (key: keyof typeof blank, value: string) => setForm(f => ({ ...f, [key]: value }));
+  const changeName = (value: string) => setForm(current => ({
+    ...current,
+    name: value,
+    slug: writerSlugForForm({ id: current.id, slug: current.slug, name: value, slugLocked: slugLocked.current }),
+  }));
+  const changeSlug = (value: string) => {
+    slugLocked.current = true;
+    change("slug", value);
+  };
+  const resetForm = () => {
+    slugLocked.current = false;
+    setForm(blank);
+    setPhoto(null);
+  };
 
   useEffect(() => {
     if (!photo) { setPreview(""); return; }
@@ -29,6 +45,17 @@ export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
     e.preventDefault();
     setBusy(true);
     setMessage("");
+    const slug = form.slug.trim();
+    if (!isWriterSlug(slug)) {
+      setMessage("Use a URL slug of lowercase letters, numbers, and hyphens, like dylan-kite.");
+      setBusy(false);
+      return;
+    }
+    if (items.some(writer => writer.slug === slug && writer.id !== form.id)) {
+      setMessage("That URL slug is already used by another writer profile. Choose a different slug.");
+      setBusy(false);
+      return;
+    }
     const db = createClient();
     let imageUrl = form.profile_image.trim();
     try {
@@ -44,11 +71,12 @@ export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
         change("profile_image", imageUrl);
         setPhoto(null);
       }
-      const payload = { slug: form.slug.trim(), name: form.name.trim(), profile_image: imageUrl || null, coverage: form.coverage.split(",").map(s => s.trim()).filter(Boolean), x_handle: form.x_handle.trim().replace(/^@/, "") || null, bio: form.bio.trim(), title: form.title.trim() || null, joined_date: form.joined_date || null };
+      const payload = { slug, name: form.name.trim(), profile_image: imageUrl || null, coverage: form.coverage.split(",").map(s => s.trim()).filter(Boolean), x_handle: form.x_handle.trim().replace(/^@/, "") || null, bio: form.bio.trim(), title: form.title.trim() || null, joined_date: form.joined_date || null };
       const result = form.id ? await db.from("writer_profiles").update(payload).eq("id", form.id).select().single() : await db.from("writer_profiles").insert(payload).select().single();
+      if (result.error?.code === "23505") throw new Error("That URL slug is already used by another writer profile. Choose a different slug.");
       if (result.error) throw new Error(result.error.message);
       setItems(old => [...old.filter(w => w.id !== result.data.id), result.data].sort((a, b) => a.name.localeCompare(b.name)));
-      setForm(blank);
+      resetForm();
       setMessage("Writer profile saved.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save the writer profile. Please try again.");
@@ -77,7 +105,7 @@ export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
       if (error) throw new Error(error.message);
       if (!data?.length) throw new Error("The profile could not be deleted. Check your permissions and try again.");
       setItems(current => current.filter(item => item.id !== writer.id));
-      if (form.id === writer.id) { setForm(blank); setPhoto(null); }
+      if (form.id === writer.id) resetForm();
       setMessage(`${writer.name}'s public profile was deleted.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not delete the profile. Please try again.");
@@ -87,8 +115,8 @@ export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
   }
 
   return <><form ref={formRef} className="panel writer-form" onSubmit={save}><h2>{form.id ? "Edit public writer profile" : "Create public writer profile"}</h2>
-    <label>Name<input required disabled={busy} value={form.name} onChange={e => change("name", e.target.value)} /></label>
-    <label>URL slug<input required disabled={busy} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={form.slug} onChange={e => change("slug", e.target.value)} placeholder="jane-smith" /></label>
+    <label>Name<input required disabled={busy} value={form.name} onChange={e => changeName(e.target.value)} /></label>
+    <label>URL slug<input required disabled={busy} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={form.slug} onChange={e => changeSlug(e.target.value)} placeholder="jane-smith" /><span>Filled in from the name until you edit it. An existing profile keeps its URL until you change this field.</span></label>
     <label>Profile photo<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { selectPhoto(e.target.files?.[0]); e.currentTarget.value = ""; }} /><span>JPG, PNG, or WebP; up to 10 MB. Save the profile to apply the photo.</span></label>
     {(preview || form.profile_image) && <div><img className="writer-photo-preview" src={preview || form.profile_image} alt={`${form.name || "Writer"} profile preview`} /><button type="button" disabled={busy} onClick={() => { setPhoto(null); change("profile_image", ""); }}>Remove photo</button></div>}
     <label>Title<input disabled={busy} value={form.title} onChange={e => change("title", e.target.value)} /></label>
@@ -97,7 +125,7 @@ export function WriterProfilesManager({ writers }: { writers: Writer[] }) {
     <label>Joined date<input disabled={busy} type="date" value={form.joined_date} onChange={e => change("joined_date", e.target.value)} /></label>
     <label>Bio (separate paragraphs with a blank line)<textarea disabled={busy} rows={6} value={form.bio} onChange={e => change("bio", e.target.value)} /></label>
     <button className="red-button" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
-    {form.id && <button type="button" disabled={busy} onClick={() => { setForm(blank); setPhoto(null); setMessage(""); }}>Cancel editing</button>}
+    {form.id && <button type="button" disabled={busy} onClick={() => { resetForm(); setMessage(""); }}>Cancel editing</button>}
     {message && <p role="status">{message}</p>}</form>
-    <div className="panel"><h2>Public profiles</h2>{message && <p>{message}</p>}{items.map(w => <div className="writer-row" key={w.id}><div><b>{w.name}</b><span>/writers/{w.slug}</span></div><div className="writer-row-actions"><button type="button" disabled={busy} onClick={() => { setPhoto(null); setMessage(""); setForm({ id: w.id, slug: w.slug, name: w.name, profile_image: w.profile_image || "", coverage: (w.coverage || []).join(", "), x_handle: w.x_handle || "", bio: w.bio || "", title: w.title || "", joined_date: w.joined_date || "" }); formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Edit</button><button type="button" className="delete-button" disabled={busy} aria-label={`Delete ${w.name}'s profile`} onClick={() => void deleteProfile(w)}>Delete</button></div></div>)}</div></>;
+    <div className="panel"><h2>Public profiles</h2>{message && <p>{message}</p>}{items.map(w => <div className="writer-row" key={w.id}><div><b>{w.name}</b><span>/writers/{w.slug}</span></div><div className="writer-row-actions"><button type="button" disabled={busy} onClick={() => { slugLocked.current = true; setPhoto(null); setMessage(""); setForm({ id: w.id, slug: w.slug, name: w.name, profile_image: w.profile_image || "", coverage: (w.coverage || []).join(", "), x_handle: w.x_handle || "", bio: w.bio || "", title: w.title || "", joined_date: w.joined_date || "" }); formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Edit</button><button type="button" className="delete-button" disabled={busy} aria-label={`Delete ${w.name}'s profile`} onClick={() => void deleteProfile(w)}>Delete</button></div></div>)}</div></>;
 }
