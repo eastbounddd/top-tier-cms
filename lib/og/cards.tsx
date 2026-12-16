@@ -79,15 +79,19 @@ export async function solidCard({ title, background = navy, accent = crimson, ac
 
 export const defaultCard = () => solidCard({ title: "College Sports News, Recruiting & Analysis", kicker: "TOP TIER", max: 85 });
 
+// X's large card paints the article title in a dark pill along the bottom and
+// also trims a 1200×630 image toward 2:1. Keep the baked-in headline above that band.
+export const xTitleClearance = 136;
+
 export async function photoCard(title: string, photo: string) {
   const { fonts, measure } = await ogAssets();
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", position: "relative", display: "flex", fontFamily: "Inter", background: navy, color: "#fff" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo} alt="" width={1200} height={630} style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, objectFit: "cover" }} />
-      <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(0deg, rgba(0,0,0,0.94), rgba(0,0,0,0.52) 32%, rgba(0,0,0,0) 75%)" }} />
-      <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.36), rgba(0,0,0,0) 78%)" }} />
-      <div style={{ position: "absolute", bottom: 70, left: 62, display: "flex" }}>
+      <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(0deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.84) 20%, rgba(0,0,0,0.62) 46%, rgba(0,0,0,0) 74%)" }} />
+      <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0.32), rgba(0,0,0,0) 72%)" }} />
+      <div style={{ position: "absolute", bottom: xTitleClearance, left: 62, display: "flex", textShadow: "0 2px 16px rgba(0,0,0,0.85)" }}>
         <Headline text={title} width={1076} max={72} measure={measure} />
       </div>
     </div>, { ...ogSize, fonts, headers: cacheHeaders },
