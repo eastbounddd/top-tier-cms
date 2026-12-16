@@ -1,4 +1,4 @@
-import { Barlow_Condensed, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { schemaJson } from "@/lib/structuredData";
 import { topTierLogo } from "@/lib/brand";
 import { rssAlternates, socialCardUrl } from "@/lib/pageMetadata";
@@ -12,8 +12,24 @@ import "./editorial.css";
 import "./newsroom.css";
 import "./theme.css";
 
-const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-display", display: "swap" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
+const barlow = localFont({
+  src: [
+    { path: "./fonts/barlow-700.woff2", weight: "700" },
+    { path: "./fonts/barlow-800.woff2", weight: "800" },
+  ],
+  variable: "--font-display",
+  display: "swap",
+});
+const inter = localFont({
+  src: [
+    { path: "./fonts/inter-400.woff2", weight: "400" },
+    { path: "./fonts/inter-500.woff2", weight: "500" },
+    { path: "./fonts/inter-600.woff2", weight: "600" },
+    { path: "./fonts/inter-700.woff2", weight: "700" },
+  ],
+  variable: "--font-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.toptierstate.net"),
