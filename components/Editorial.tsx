@@ -10,7 +10,7 @@ import { SchoolBeatAvatar } from "@/components/SchoolBeatAvatar";
 import { StoryImage } from "@/components/StoryImage";
 import { articlePath, editorialDate, itemList, liveTrackers, schoolByName } from "@/lib/editorial";
 import { featuredSchoolCount, schools, type SchoolBeat } from "@/lib/schools";
-import { schoolBannerLogo, schoolColors, schoolLogo, schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
+import { schoolBannerLogo, schoolColors, schoolLabelStyle, schoolLogo, schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
 import { schemaJson } from "@/lib/structuredData";
 
 export function JsonLd({ data }: { data: unknown }) {
@@ -109,14 +109,17 @@ export function Story({ article, lead = false, schoolLead = false }: { article: 
   const school = schoolByName(article.school);
   const path = articlePath(article.slug);
   const Heading = lead ? "h2" : "h3";
+  const labelStyle = school ? schoolLabelStyle(school.slug) : schoolTheme(undefined);
   return <article className={schoolLead ? "editorial-story lead-story school-lead" : lead ? "editorial-story lead-story" : "editorial-story"}>
     <Link href={path} className="story-image" tabIndex={-1} aria-hidden="true">
       <StoryImage src={article.cover_image_url} alt={articleCoverAlt(article)} fill priority={lead} fetchPriority={lead ? "high" : undefined}
         sizes={lead ? "(max-width: 760px) 100vw, 720px" : "(max-width: 560px) 100vw, (max-width: 900px) 50vw, 360px"} />
     </Link>
     <div className="story-copy">
-      <span className="editorial-pill" style={schoolTheme(school?.slug)}>{schoolLead ? article.category : article.school || article.category}</span>
-      <StoryLabels article={article} now={Date.now()} />
+      <div className="story-flags">
+        <span className={school ? "editorial-pill school-label" : "editorial-pill"} style={labelStyle}>{schoolLead ? article.category : article.school || article.category}</span>
+        <StoryLabels article={article} now={Date.now()} />
+      </div>
       <Heading><Link href={path}>{article.title}</Link></Heading>
       {article.excerpt && <p>{article.excerpt}</p>}
       <div className="story-meta">

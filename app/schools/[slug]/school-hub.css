@@ -96,7 +96,7 @@
   .hub-secondary>div,.hub-secondary .editorial-story,.hub-secondary .story-copy{display:flex;flex-direction:column;min-width:0}
   .hub-secondary .editorial-story,.hub-secondary .story-copy{flex:1}
   .hub-secondary .story-image{flex-shrink:0}
-  .hub-secondary .story-copy>.editorial-pill{align-self:flex-start}
+  .hub-secondary .story-copy>:is(.editorial-pill,.story-flags){align-self:flex-start}
   .hub-secondary .story-meta{margin-top:auto;padding-top:8px}
   .hub-more-stories{display:inline-block;margin-top:12px;color:var(--hub-accent-ink);font-size:13px;font-weight:700}
 }

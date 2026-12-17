@@ -28,7 +28,7 @@ import { PreferredSourceButton } from "@/components/PreferredSourceButton";
 import { EditorialNewsletter, JsonLd, LiveBoards, MoreStories, QuickJump, SchoolBeatCard } from "@/components/Editorial";
 import { articlePath, editorialClient, itemList, legacyArticleSlug, schoolByName, stories } from "@/lib/editorial";
 import { articlePresentation, authoredTakeaways, takeawayLead } from "@/lib/articlePresentation";
-import { schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
+import { schoolLabelStyle, schoolTheme, schoolXAvatar } from "@/lib/schoolColors";
 import { getArticleImage, getXShareArticleUrl, siteUrl } from "@/lib/articleSocialImage";
 import { rssAlternates, socialCardUrl } from "@/lib/pageMetadata";
 import { coverWidth, coverHeight } from "@/lib/articleCover";
@@ -207,9 +207,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <span key={crumb.path}><span aria-hidden="true">/</span><Link href={crumb.path}>{crumb.name}</Link></span>)}</nav>
       <div className="editorial-article-grid">
         <article className="reading-column">
-          <Link className="editorial-pill" href={topic.path}>{topic.name}</Link>
-
-          <StoryLabels article={data} now={Date.now()} sponsored={sponsored} />
+          <div className="story-flags">
+            {school ? <Link className="editorial-pill school-label" href={topic.path} style={schoolLabelStyle(school.slug)}>{topic.name}</Link>
+              : <Link className="editorial-pill" href={topic.path}>{topic.name}</Link>}
+            <StoryLabels article={data} now={Date.now()} sponsored={sponsored} />
+          </div>
           <h1>{data.title}</h1>
           {sponsored && <p className="sponsored-disclosure"><strong>Partner content.</strong>{" "}
             {partnerName ? `This article is sponsored by ${partnerName}.` : "This article is sponsored."} Top Tier may earn a commission.
