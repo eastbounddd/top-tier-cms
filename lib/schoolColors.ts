@@ -95,6 +95,123 @@ function readableInk(background: string) {
   return contrast("#111111", background) >= 4.5 ? "#111111" : "#000000";
 }
 
+const labelSurfaces = {
+  dark: ["#17191d", "#202329", "#262a31"],
+  light: ["#ffffff", "#f8f9fa", "#fafafa"],
+} as const;
+const labelMinContrast = 4.7;
+
+function hexChannels(hex: string) {
+  const full = hex.replace("#", "");
+  const expanded = full.length === 3 ? [...full].map(channel => channel + channel).join("") : full;
+  return [0, 2, 4].map(start => parseInt(expanded.slice(start, start + 2), 16));
+}
+
+function toHex(values: number[]) {
+  return "#" + values.map(value => Math.round(value).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function mixHex(foreground: string, background: string, amount: number) {
+  const fg = hexChannels(foreground);
+  const bg = hexChannels(background);
+  return toHex(fg.map((channel, index) => channel * amount + bg[index] * (1 - amount)));
+}
+
+function colorChroma(hex: string) {
+  const [red, green, blue] = hexChannels(hex);
+  return Math.max(red, green, blue) - Math.min(red, green, blue);
+}
+
+function colorDistance(a: string, b: string) {
+  const left = hexChannels(a);
+  const right = hexChannels(b);
+  return Math.hypot(...left.map((channel, index) => channel - right[index]));
+}
+
+type LabelTone = { fill: string; percent: number; ink: string; border: string };
+
+function readableLabel(ink: string, fills: string[]) {
+  return Math.min(...fills.map(fill => contrast(ink, fill)));
+}
+
+function pickTone(fill: string, ink: string, percents: readonly number[], surfaces: readonly string[], separation: number) {
+  for (const percent of percents) {
+    const fills = surfaces.map(surface => mixHex(fill, surface, percent / 100));
+    const visible = fills.every((swatch, index) => colorDistance(swatch, surfaces[index]) >= separation);
+    if (visible && readableLabel(ink, fills) >= labelMinContrast) return { fill, percent, ink };
+  }
+  return undefined;
+}
+
+// Bright accents (gold, maize, orange, white) stay the label text when they clear the card.
+// Dark secondaries (black, navy, maroon) give way to white or a lightened accent so the badge
+// still reads on both the light page and the dark card.
+function labelInks(primary: string, secondary: string, dark: boolean) {
+  const accent = luminance(secondary) >= 0.7 || (luminance(secondary) >= 0.22 && colorChroma(secondary) >= 20);
+  const lifted = colorChroma(secondary) >= 28 && luminance(secondary) > 0.05 && luminance(secondary) < 0.55
+    ? [mixHex("#FFFFFF", secondary, 0.32), mixHex("#FFFFFF", secondary, 0.5)] : [];
+  const colors = dark
+    ? [accent ? secondary : undefined, ...lifted,
+      luminance(primary) >= 0.28 && luminance(secondary) < 0.22 ? secondary : undefined,
+      luminance(primary) >= 0.35 ? "#111111" : undefined, "#FFFFFF", "#111111"]
+    : [accent && luminance(secondary) < 0.92 ? secondary : undefined,
+      luminance(primary) >= 0.25 && luminance(secondary) < 0.22 ? secondary : undefined,
+      ...lifted, luminance(primary) < 0.28 ? "#FFFFFF" : undefined, "#111111", "#FFFFFF"];
+  return [...new Set(colors.filter((color): color is string => Boolean(color)))];
+}
+
+function labelPercents(ink: string, dark: boolean) {
+  if (luminance(ink) < 0.2) return dark ? [82, 90, 76, 100, 70, 64, 58] : [74, 68, 82, 62, 86, 56, 92, 100];
+  return dark ? [58, 64, 52, 70, 46, 76, 82, 40, 90, 100] : [68, 74, 62, 80, 56, 86, 92, 50, 100];
+}
+
+function labelBorder(primary: string, secondary: string, tone: { fill: string; ink: string }, surfaces: readonly string[], dark: boolean) {
+  let border = tone.fill !== primary
+    ? !dark && luminance(tone.ink) < 0.25 ? tone.ink : tone.fill
+    : dark && luminance(primary) < 0.1 && colorChroma(primary) >= 20 ? mixHex("#FFFFFF", primary, 0.38)
+    : !dark && luminance(primary) > 0.45 ? (luminance(secondary) < 0.25 ? secondary : mixHex("#000000", primary, 0.5))
+    : primary;
+  const toward = dark ? "#FFFFFF" : "#000000";
+  for (let step = 0; step < 4 && !surfaces.every(surface => colorDistance(border, surface) >= 38); step += 1) {
+    border = mixHex(toward, border, 0.16);
+  }
+  return border;
+}
+
+function labelTone(primary: string, secondary: string, dark: boolean): LabelTone {
+  const surfaces = dark ? labelSurfaces.dark : labelSurfaces.light;
+  const inks = labelInks(primary, secondary, dark);
+  const nearlyBlack = colorChroma(primary) < 18 && luminance(primary) < 0.06;
+  let chosen: { fill: string; percent: number; ink: string } | undefined;
+  if (!nearlyBlack) {
+    for (const ink of inks) {
+      chosen = pickTone(primary, ink, labelPercents(ink, dark), surfaces, dark ? 22 : 18);
+      if (chosen) break;
+    }
+  }
+  if (!chosen) {
+    const accent = luminance(secondary) >= 0.18 && colorChroma(secondary) >= 20 ? secondary : "#FFFFFF";
+    const wash = dark ? [20, 16, 26, 32] : [48, 42, 56, 36];
+    for (const ink of inks) {
+      chosen = pickTone(accent, ink, luminance(ink) < 0.2 ? [...wash].sort((a, b) => b - a) : wash, surfaces, 16);
+      if (chosen) break;
+    }
+  }
+  const tone = chosen ?? { fill: primary, percent: dark ? 58 : 68, ink: readableInk(dark ? "#202329" : "#FFFFFF") };
+  return { ...tone, border: labelBorder(primary, secondary, tone, surfaces, dark) };
+}
+
+export function schoolLabelStyle(slug?: string): CSSProperties {
+  const { primary, secondary } = schoolColors(slug);
+  const light = labelTone(primary, secondary, false);
+  const dark = labelTone(primary, secondary, true);
+  const mix = (tone: LabelTone) => `color-mix(in srgb, ${tone.fill} ${tone.percent}%, transparent)`;
+  return {
+    "--school-label-bg": mix(light), "--school-label-ink": light.ink, "--school-label-border": light.border,
+    "--school-label-bg-dark": mix(dark), "--school-label-ink-dark": dark.ink, "--school-label-border-dark": dark.border,
+  } as CSSProperties;
+}
+
 export function schoolTheme(slug?: string): CSSProperties {
   const { primary, secondary, dark, banner, whiteBannerText, followInk: preferredFollowInk } = schoolColors(slug);
   const ink = dark ?? primary;
